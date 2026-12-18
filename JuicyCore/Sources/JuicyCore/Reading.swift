@@ -1,0 +1,58 @@
+import Foundation
+
+/// What a battery source belongs to; decides the panel group.
+public enum SourceKind: Sendable, Equatable {
+    case device     // iPhone / iPad (Dispositivo)
+    case accessory  // Bluetooth peripheral (Accessorio)
+    case mac        // this Mac
+}
+
+/// Per-part levels of AirPods (left, right, case); each part may be unknown.
+public struct AirPodsParts: Sendable, Equatable {
+    public var left: Int?
+    public var right: Int?
+    public var caseLevel: Int?
+
+    public init(left: Int? = nil, right: Int? = nil, caseLevel: Int? = nil) {
+        self.left = left
+        self.right = right
+        self.caseLevel = caseLevel
+    }
+}
+
+/// One battery level of one source, with the moment it was taken (Lettura).
+public struct Reading: Sendable, Equatable {
+    public var sourceID: String
+    public var kind: SourceKind
+    public var name: String
+    public var level: Int          // 0...100
+    public var isCharging: Bool
+    public var parts: AirPodsParts?
+    public var timestamp: Date
+
+    public init(sourceID: String, kind: SourceKind, name: String, level: Int,
+                isCharging: Bool, parts: AirPodsParts? = nil, timestamp: Date) {
+        self.sourceID = sourceID
+        self.kind = kind
+        self.name = name
+        self.level = level
+        self.isCharging = isCharging
+        self.parts = parts
+        self.timestamp = timestamp
+    }
+}
+
+/// Anything that can produce Letture. The Mac battery is one; later tickets add more.
+public protocol BatterySource: Sendable {
+    func readings(at now: Date) async -> [Reading]
+}
+
+/// Injectable time, so tests control "now".
+public protocol ModelClock: Sendable {
+    var now: Date { get }
+}
+
+public struct SystemClock: ModelClock {
+    public init() {}
+    public var now: Date { Date() }
+}

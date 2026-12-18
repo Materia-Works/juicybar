@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "it",
+  "strings" : {
+    "group.devices" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dispositivi" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Devices" } } } },
+    "group.accessories" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Accessori" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Accessories" } } } },
+    "group.thisMac" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Questo Mac" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "This Mac" } } } },
+    "row.charging" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In carica" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Charging" } } } },
+    "row.onBattery" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "A batteria" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "On battery" } } } },
+    "footer.updated" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiornato %@" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Updated %@" } } } },
+    "footer.neverUpdated" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Non ancora aggiornato" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Not updated yet" } } } },
+    "footer.refresh" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiorna" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh" } } } },
+    "footer.settings" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Impostazioni" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } } } },
+    "footer.quit" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Esci" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Quit" } } } },
+    "panel.empty" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna batteria da mostrare" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "No batteries to show" } } } },
+    "menubar.label" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "JuicyBar, batterie" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "JuicyBar, batteries" } } } }
+  },
+  "version" : "1.0"
+}

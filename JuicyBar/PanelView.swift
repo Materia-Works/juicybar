@@ -1,0 +1,141 @@
+import SwiftUI
+import JuicyCore
+
+@MainActor
+final class PanelViewModel: ObservableObject {
+    @Published var state: PanelState = .empty
+    var onRefresh: () -> Void = {}
+    var onSettings: () -> Void = {}
+    var onQuit: () -> Void = {}
+}
+
+struct PanelView: View {
+    @ObservedObject var model: PanelViewModel
+    @Environment(\.colorScheme) private var scheme
+
+    private var theme: Theme { Theme(scheme) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("JuicyBar")
+                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .foregroundStyle(theme.text)
+                .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 8)
+
+            if model.state.groups.isEmpty {
+                Text("panel.empty")
+                    .font(.system(size: 12)).foregroundStyle(theme.text2)
+                    .padding(.horizontal, 10).padding(.vertical, 12)
+            }
+            ForEach(model.state.groups) { group in
+                Text(Self.title(group.kind))
+                    .font(.system(size: 11, weight: .bold)).tracking(1)
+                    .textCase(.uppercase).foregroundStyle(theme.text2)
+                    .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 4)
+                ForEach(group.rows) { row in
+                    DeviceRow(row: row, theme: theme)
+                }
+            }
+            footer
+        }
+        .padding(.top, 14).padding(.horizontal, 12).padding(.bottom, 10)
+        .frame(width: 352)
+        .background(Color.clear)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(theme.sep).frame(height: 0.5).padding(.top, 8)
+            HStack(spacing: 6) {
+                Group {
+                    if let t = model.state.lastUpdated {
+                        Text("footer.updated \(t.formatted(date: .omitted, time: .shortened))")
+                    } else {
+                        Text("footer.neverUpdated")
+                    }
+                }
+                .font(.system(size: 11.5)).foregroundStyle(theme.text2)
+                Spacer()
+                IconButton(symbol: "arrow.clockwise", label: "footer.refresh", theme: theme, action: model.onRefresh)
+                IconButton(symbol: "gearshape", label: "footer.settings", theme: theme, action: model.onSettings)
+                IconButton(symbol: "power", label: "footer.quit", theme: theme, action: model.onQuit)
+            }
+            .padding(.horizontal, 6).padding(.top, 8)
+        }
+    }
+
+    static func title(_ kind: PanelGroupKind) -> LocalizedStringKey {
+        switch kind {
+        case .devices: return "group.devices"
+        case .accessories: return "group.accessories"
+        case .thisMac: return "group.thisMac"
+        }
+    }
+}
+
+private struct IconButton: View {
+    let symbol: String
+    let label: LocalizedStringKey
+    let theme: Theme
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13))
+                .foregroundStyle(theme.text2)
+                .frame(width: 26, height: 26)
+                .background(RoundedRectangle(cornerRadius: 7).fill(hovering ? theme.hover : .clear))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .help(label)
+        .onHover { hovering = $0 }
+    }
+}
+
+private struct DeviceRow: View {
+    let row: PanelRow
+    let theme: Theme
+
+    var body: some View {
+        let colour = theme.band(row.band)
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.tile)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(theme.tileLine, lineWidth: 0.5)
+                Image(systemName: "laptopcomputer").font(.system(size: 15)).foregroundStyle(theme.text)
+            }
+            .frame(width: 32, height: 32)
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Text(row.displayName).font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(theme.text).lineLimit(1)
+                    if row.isCharging {
+                        Image(systemName: "bolt.fill").font(.system(size: 10))
+                            .foregroundStyle(theme.band(.ok))
+                    }
+                }
+                Text(row.isCharging ? "row.charging" : "row.onBattery")
+                    .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 1)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(theme.fill2)
+                        Capsule().fill(colour)
+                            .frame(width: geo.size.width * CGFloat(row.level) / 100)
+                    }
+                }
+                .frame(height: 6).padding(.top, 5)
+            }
+
+            Text("\(row.level)%")
+                .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(row.band == .bad ? colour : theme.text)
+                .frame(minWidth: 44, alignment: .trailing)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 7)
+    }
+}

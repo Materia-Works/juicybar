@@ -1,0 +1,40 @@
+import Foundation
+
+public enum ColourBand: Sendable, Equatable {
+    case ok, warn, bad
+
+    /// ok >= 40, warn >= 15, bad below.
+    public init(level: Int) {
+        self = level >= 40 ? .ok : (level >= 15 ? .warn : .bad)
+    }
+}
+
+public enum PanelGroupKind: Sendable, Equatable, CaseIterable {
+    case devices, accessories, thisMac   // fixed display order
+}
+
+public struct PanelRow: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var displayName: String
+    public var level: Int
+    public var band: ColourBand
+    public var isCharging: Bool
+}
+
+public struct PanelGroup: Sendable, Equatable, Identifiable {
+    public var kind: PanelGroupKind
+    public var rows: [PanelRow]
+    public var id: PanelGroupKind { kind }
+}
+
+/// Immutable snapshot the UI renders. Groups with no rows are omitted.
+public struct PanelState: Sendable, Equatable {
+    public var groups: [PanelGroup]
+    public var lastUpdated: Date?
+
+    public static let empty = PanelState(groups: [], lastUpdated: nil)
+}
+
+public enum MenuBarState: Sendable, Equatable {
+    case neutral
+}
