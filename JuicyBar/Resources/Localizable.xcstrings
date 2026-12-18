@@ -6,6 +6,7 @@
     "group.thisMac" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Questo Mac" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "This Mac" } } } },
     "row.charging" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In carica" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Charging" } } } },
     "row.onBattery" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "A batteria" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "On battery" } } } },
+    "row.lastReading" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ultima lettura · %@" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Last reading · %@" } } } },
     "airpods.left" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "S" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "L" } } } },
     "airpods.right" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "D" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "R" } } } },
     "airpods.case" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Custodia" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Case" } } } },

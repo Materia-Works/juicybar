@@ -22,6 +22,10 @@ public struct PanelRow: Sendable, Equatable, Identifiable {
     public var symbol: String?
     /// Left / right / case levels for AirPods rows; nil for every other row.
     public var parts: AirPodsParts?
+    /// Seconds since this Lettura was taken.
+    public var age: TimeInterval = 0
+    /// Older than its expected cadence plus grace: shown greyed as the Ultima lettura, with its age.
+    public var isStale: Bool = false
 }
 
 public struct PanelGroup: Sendable, Equatable, Identifiable {

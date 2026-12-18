@@ -122,7 +122,7 @@ private struct DeviceRow: View {
                 if let parts = row.parts {
                     AirPodsParts(parts: parts, theme: theme)
                 } else {
-                    Text(row.isCharging ? "row.charging" : "row.onBattery")
+                    subtitle
                         .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 1)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
@@ -143,6 +143,15 @@ private struct DeviceRow: View {
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 7)
+        .opacity(row.isStale ? 0.5 : 1)
+    }
+
+    /// A stale row says "Ultima lettura · 40 min fa" instead of its charging state.
+    private var subtitle: Text {
+        guard row.isStale else { return Text(row.isCharging ? "row.charging" : "row.onBattery") }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return Text("row.lastReading \(formatter.localizedString(fromTimeInterval: -row.age))")
     }
 }
 

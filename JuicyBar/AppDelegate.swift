@@ -19,7 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let refreshInterval: TimeInterval = 300
 
     private let battery = BatteryModel(sources: [MacBatterySource(), AccessoryBatterySource(), AirPodsSource(),
-                                                 WiFiDeviceSource.makeDefault()])
+                                                 WiFiDeviceSource.makeDefault()],
+                                         store: FileReadingStore(fileURL: FileReadingStore.defaultURL()))
     private let viewModel = PanelViewModel()
     private var statusItem: NSStatusItem!
     private var panel: PanelController!
@@ -41,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.action = #selector(togglePanel)
         }
 
+        viewModel.state = battery.panelState   // Ultima lettura of known devices, before the first sweep
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
