@@ -106,7 +106,7 @@ private struct DeviceRow: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.tile)
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(theme.tileLine, lineWidth: 0.5)
-                Image(systemName: row.symbol ?? "laptopcomputer").font(.system(size: 15)).foregroundStyle(theme.text)
+                Image(systemName: row.parts != nil ? "airpods" : (row.symbol ?? "laptopcomputer")).font(.system(size: 15)).foregroundStyle(theme.text)
             }
             .frame(width: 32, height: 32)
 
@@ -119,23 +119,51 @@ private struct DeviceRow: View {
                             .foregroundStyle(theme.band(.ok))
                     }
                 }
-                Text(row.isCharging ? "row.charging" : "row.onBattery")
-                    .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 1)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(theme.fill2)
-                        Capsule().fill(colour)
-                            .frame(width: geo.size.width * CGFloat(row.level) / 100)
+                if let parts = row.parts {
+                    AirPodsParts(parts: parts, theme: theme)
+                } else {
+                    Text(row.isCharging ? "row.charging" : "row.onBattery")
+                        .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 1)
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(theme.fill2)
+                            Capsule().fill(colour)
+                                .frame(width: geo.size.width * CGFloat(row.level) / 100)
+                        }
                     }
+                    .frame(height: 6).padding(.top, 5)
                 }
-                .frame(height: 6).padding(.top, 5)
             }
 
-            Text("\(row.level)%")
-                .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
-                .foregroundStyle(row.band == .bad ? colour : theme.text)
-                .frame(minWidth: 44, alignment: .trailing)
+            if row.parts == nil {
+                Text("\(row.level)%")
+                    .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(row.band == .bad ? colour : theme.text)
+                    .frame(minWidth: 44, alignment: .trailing)
+            }
         }
         .padding(.horizontal, 8).padding(.vertical, 7)
+    }
+}
+
+/// "S 98  D 100  Custodia 83": one line; an unknown part shows "-", never 0.
+private struct AirPodsParts: View {
+    let parts: JuicyCore.AirPodsParts
+    let theme: Theme
+
+    var body: some View {
+        HStack(spacing: 10) {
+            part("airpods.left", parts.left)
+            part("airpods.right", parts.right)
+            part("airpods.case", parts.caseLevel)
+        }
+        .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 2)
+    }
+
+    private func part(_ label: LocalizedStringKey, _ value: Int?) -> some View {
+        HStack(spacing: 3) {
+            Text(label)
+            Text(value.map(String.init) ?? "-").fontWeight(.bold).foregroundStyle(theme.text)
+        }
     }
 }

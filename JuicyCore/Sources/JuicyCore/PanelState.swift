@@ -20,6 +20,8 @@ public struct PanelRow: Sendable, Equatable, Identifiable {
     public var band: ColourBand
     public var isCharging: Bool
     public var symbol: String?
+    /// Left / right / case levels for AirPods rows; nil for every other row.
+    public var parts: AirPodsParts?
 }
 
 public struct PanelGroup: Sendable, Equatable, Identifiable {
