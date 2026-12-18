@@ -22,6 +22,8 @@ final class ScriptedPhone: @unchecked Sendable {
     var pairScript: [String] = ["ok"]
     var prohibitWiFiSetting = false
     var silentlyIgnoreWiFiSetting = false
+    var withholdPublicKey = false          // a device that will not hand out its DevicePublicKey
+    var rejectEverySession = false         // StartSession answers InvalidHostID even to a fresh pairing
     private(set) var pairedHostIDs: Set<String> = []
     private(set) var requests: [[String: Any]] = []
     private(set) var wifiEnabled = false
@@ -41,7 +43,9 @@ final class ScriptedPhone: @unchecked Sendable {
             switch name {
             case "QueryType": return ok(["Type": "com.apple.mobile.lockdown"])
             case "GetValue":
-                if r["Key"] as? String == "DevicePublicKey" { return ok(["Value": syntheticDevicePublicKeyPEM]) }
+                if r["Key"] as? String == "DevicePublicKey" {
+                    return withholdPublicKey ? err("MissingValue") : ok(["Value": syntheticDevicePublicKeyPEM])
+                }
                 if r["Domain"] as? String == LockdownPairing.wirelessDomain { return ok(["Value": wifiEnabled]) }
                 if r["Key"] != nil { return err("MissingValue") }
                 return ok(["Value": ["DeviceName": "Test Phone", "ProductType": "iPhone15,2", "ProductVersion": "27.3",
@@ -54,7 +58,8 @@ final class ScriptedPhone: @unchecked Sendable {
                 }
                 return err(step)
             case "StartSession":
-                guard let host = r["HostID"] as? String, pairedHostIDs.contains(host) else { return err("InvalidHostID") }
+                guard !rejectEverySession, let host = r["HostID"] as? String, pairedHostIDs.contains(host)
+                else { return err("InvalidHostID") }
                 return ok(["SessionID": "S1", "EnableSessionSSL": true])
             case "SetValue":
                 if prohibitWiFiSetting { return err("SetProhibited") }

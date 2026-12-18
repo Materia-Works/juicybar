@@ -169,6 +169,42 @@ final class AddDeviceWizardTests: XCTestCase {
         XCTAssertFalse(usb.phone.wifiEnabled)
     }
 
+    private func isPairingFailed(_ s: AddDeviceState) -> Bool {
+        if case .failed(.pairingFailed, _) = s { return true } else { return false }
+    }
+
+    func testDeviceWithoutAPublicKeyFailsBeforeAnyPairRequest() async {
+        let phone = ScriptedPhone(); phone.withholdPublicKey = true
+        let usb = FakeUSB(devices: [testDevice], phone: phone); let known = FakeKnown()
+        let (wizard, _) = make(usb, known: known)
+        wizard.start()
+        await until(wizard, "pairing failed") { self.isPairingFailed($0) }
+        XCTAssertTrue(phone.pairRequests.isEmpty, "no trust prompt without a key to certify")
+        XCTAssertTrue(usb.saved.isEmpty); XCTAssertTrue(known.udids.isEmpty)
+    }
+
+    func testAnUnexpectedPairRefusalFailsAndSavesNothing() async {
+        let phone = ScriptedPhone(); phone.pairScript = ["SessionInactive"]
+        let usb = FakeUSB(devices: [testDevice], phone: phone); let known = FakeKnown()
+        let (wizard, _) = make(usb, known: known)
+        wizard.start()
+        await until(wizard, "pairing failed") { self.isPairingFailed($0) }
+        XCTAssertTrue(usb.saved.isEmpty); XCTAssertTrue(known.udids.isEmpty); XCTAssertFalse(phone.wifiEnabled)
+    }
+
+    /// A device that refuses even the record it just accepted gets one fresh Autorizzazione, not a loop of prompts.
+    func testADeviceRejectingEveryRecordIsAskedOnceThenFails() async {
+        let phone = ScriptedPhone(); phone.rejectEverySession = true
+        let usb = FakeUSB(devices: [testDevice], records: [testUDID: Synthetic.record()], phone: phone)
+        let (wizard, _) = make(usb)
+        wizard.start()
+        await until(wizard, "pairing failed") { self.isPairingFailed($0) }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(phone.pairRequests.count, 1)
+        XCTAssertFalse(phone.wifiEnabled)
+        XCTAssertTrue(self.isPairingFailed(wizard.state))
+    }
+
     func testCancelStopsAskingTheDeviceAndClosesTheChannel() async throws {
         let phone = ScriptedPhone(); phone.pairScript = ["PairingDialogResponsePending"]
         let usb = FakeUSB(devices: [testDevice], phone: phone)

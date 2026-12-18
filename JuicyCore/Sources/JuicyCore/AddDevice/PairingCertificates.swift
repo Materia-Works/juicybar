@@ -122,12 +122,17 @@ enum PairingCertificates {
 
 /// Just enough DER to write the certificates above.
 enum DER {
+    /// Any length: the device's public key is untrusted and may be far larger than a real one.
     static func tlv(_ tag: UInt8, _ content: Data) -> Data {
         var out = Data([tag])
         let n = content.count
         if n < 0x80 { out.append(UInt8(n)) }
-        else if n <= 0xff { out.append(contentsOf: [0x81, UInt8(n)]) }
-        else { out.append(contentsOf: [0x82, UInt8(n >> 8), UInt8(n & 0xff)]) }
+        else {
+            var length: [UInt8] = []
+            var rest = n
+            while rest > 0 { length.insert(UInt8(rest & 0xff), at: 0); rest >>= 8 }
+            out.append(0x80 | UInt8(length.count)); out.append(contentsOf: length)
+        }
         return out + content
     }
     static func sequence(_ parts: Data...) -> Data { tlv(0x30, parts.reduce(Data(), +)) }

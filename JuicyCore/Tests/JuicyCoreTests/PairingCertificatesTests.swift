@@ -73,6 +73,20 @@ final class PairingCertificatesTests: XCTestCase {
         XCTAssertThrowsError(try PairingCertificates.makeChain(devicePublicKeyPEM: Data("nonsense".utf8)))
     }
 
+    /// The device's key is untrusted input of up to a whole lockdown frame (4 MB). An oversized one must not
+    /// crash the app while the certificate is being written: DER lengths past 64 KB need a 3-byte length.
+    func testOversizedDeviceKeyIsEncodedWithoutCrashing() throws {
+        XCTAssertEqual(Array(DER.tlv(0x04, Data(count: 70_000)).prefix(5)), [0x04, 0x83, 0x01, 0x11, 0x70])
+        let huge = PairingCertificates.pem("RSA PUBLIC KEY", DER.sequence(DER.tlv(0x02, Data(repeating: 0x7f, count: 70_000)),
+                                                                          DER.integer(3)))
+        let chain = try PairingCertificates.makeChain(devicePublicKeyPEM: huge)
+        let der = try XCTUnwrap(TLSIdentity.pemBlocks(chain.deviceCertificatePEM).first?.der)
+        var outer = DERReader(Array(der))
+        let body = try outer.read(tag: 0x30)
+        XCTAssertGreaterThan(body.count, 70_000)
+        XCTAssertEqual(der.count, body.count + 5, "one certificate, 3-byte long-form length, nothing trailing")
+    }
+
     func testPairRequestCarriesCertificatesButNoPrivateKey() throws {
         let pending = try PendingPairing(devicePublicKeyPEM: syntheticDevicePublicKeyPEM, systemBUID: "BUID-1", wifiMAC: "aa")
         let payload = pending.devicePayload
