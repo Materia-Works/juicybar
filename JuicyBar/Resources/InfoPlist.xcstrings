@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "it",
+  "version": "1.0",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To read the battery of your iPhone and iPad over the local Wi-Fi network."
+          }
+        }
+      }
+    },
+    "NSBluetoothAlwaysUsageDescription": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JuicyBar legge il nome dei tuoi accessori Bluetooth per mostrarne il livello della batteria."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JuicyBar reads the name of your Bluetooth accessories to show their battery level."
+          }
+        }
+      }
+    }
+  }
+}

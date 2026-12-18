@@ -24,6 +24,8 @@ targets:
         NSBluetoothAlwaysUsageDescription: JuicyBar reads the name of your Bluetooth accessories to show their battery level.
         CFBundleDevelopmentRegion: it
         CFBundleLocalizations: [it, en]
+        NSLocalNetworkUsageDescription: Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale.
+        NSBonjourServices: [_apple-mobdev2._tcp]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar

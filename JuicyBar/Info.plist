@@ -29,5 +29,11 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>JuicyBar reads the name of your Bluetooth accessories to show their battery level.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_apple-mobdev2._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale.</string>
 </dict>
 </plist>

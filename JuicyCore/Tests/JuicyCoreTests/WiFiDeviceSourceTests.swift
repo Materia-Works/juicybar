@@ -1,0 +1,195 @@
+import XCTest
+@testable import JuicyCore
+
+// MARK: - Fakes (all identifiers synthetic)
+
+/// A fake phone: accepts one HostID, answers the lockdown dialogue, and reports a battery level.
+private final class FakePhone: LockdownChannel, @unchecked Sendable {
+    let acceptedHostID: String
+    let name: String
+    let productType: String
+    let level: Int
+    init(hostID: String, name: String, productType: String = "iPhone99,1", level: Int) {
+        acceptedHostID = hostID; self.name = name; self.productType = productType; self.level = level
+    }
+    func exchange(_ r: [String: Any]) async throws -> [String: Any] {
+        let request = r["Request"] as! String
+        switch request {
+        case "QueryType": return ["Request": request, "Type": "com.apple.mobile.lockdown"]
+        case "GetValue" where r["Domain"] == nil:
+            return ["Request": request, "Value": ["DeviceName": name, "ProductType": productType]]
+        case "StartSession":
+            guard r["HostID"] as? String == acceptedHostID else { return ["Request": request, "Error": "InvalidHostID"] }
+            return ["Request": request, "SessionID": "S", "EnableSessionSSL": false]
+        case "GetValue":
+            return ["Request": request, "Value": ["BatteryCurrentCapacity": level, "IsCharging": false]]
+        default: return ["Request": request]
+        }
+    }
+    func startTLS(using record: PairRecord) async throws {}
+    func close() {}
+}
+
+private final class FakeNetwork: LockdownConnecting, MobdevBrowsing, @unchecked Sendable {
+    private let lock = NSLock()
+    var phones: [String: FakePhone] = [:]            // host -> phone
+    var hanging: Set<String> = []                    // hosts that never answer
+    var announcements: [MobdevAnnouncement] = []
+    private(set) var connectedHosts: [String] = []
+
+    func browse(for seconds: TimeInterval) async -> [MobdevAnnouncement] { lock.withLock { announcements } }
+
+    func connect(host: String, connectTimeout: TimeInterval, total: TimeInterval) async throws -> LockdownChannel {
+        lock.withLock { connectedHosts.append(host) }
+        if lock.withLock({ hanging.contains(host) }) { try await Task.sleep(nanoseconds: 60_000_000_000) }
+        guard let phone = lock.withLock({ phones[host] }) else { throw LockdownError.unreachable }
+        return phone
+    }
+}
+
+private struct FakeRecords: PairRecordProviding, KnownDeviceListing {
+    var byUDID: [String: PairRecord]
+    func pairRecord(forUDID udid: String) async throws -> PairRecord? { byUDID[udid] }
+    func knownUDIDs() async -> Set<String> { Set(byUDID.keys) }
+}
+
+private let identifier = "AD-ID-0001"
+private func announcement(_ instance: String, host: String, pairedWith hostIDs: [String]) -> MobdevAnnouncement {
+    MobdevAnnouncement(instance: instance, addresses: [host], identifier: identifier,
+                       authTags: hostIDs.map { MobdevAuthTag.tag(hostID: $0, identifier: identifier) })
+}
+
+final class WiFiDeviceSourceTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private let phoneRecord = Synthetic.record(hostID: "HOST-PHONE")
+    private let padRecord = Synthetic.record(hostID: "HOST-PAD")
+
+    private func makeSource(_ net: FakeNetwork, records: [String: PairRecord]? = nil,
+                            timings: WiFiTimings = WiFiTimings()) -> WiFiDeviceSource {
+        let fake = FakeRecords(byUDID: records ?? ["UDID-PHONE": phoneRecord, "UDID-PAD": padRecord])
+        return WiFiDeviceSource(browser: net, connector: net, records: fake, known: fake, timings: timings)
+    }
+
+    private func standardNetwork() -> FakeNetwork {
+        let net = FakeNetwork()
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-PHONE", name: "Test Phone", level: 61)
+        net.phones["10.0.0.6"] = FakePhone(hostID: "HOST-PAD", name: "Test Pad", productType: "iPad99,2", level: 88)
+        // Instance names carry random (private) MACs that match nothing we know, and the iPad is listed first.
+        net.announcements = [announcement("de:ad:be:ef:00:01@x", host: "10.0.0.6", pairedWith: ["HOST-PAD"]),
+                             announcement("de:ad:be:ef:00:02@x", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
+        return net
+    }
+
+    func testAnnouncedDevicesAreReadWithTheirOwnRecordAndLandInDevices() async {
+        let readings = await makeSource(standardNetwork()).readings(at: t0)
+        let byID = Dictionary(uniqueKeysWithValues: readings.map { ($0.sourceID, $0) })
+        XCTAssertEqual(byID["device.UDID-PHONE"]?.level, 61)
+        XCTAssertEqual(byID["device.UDID-PHONE"]?.name, "Test Phone")
+        XCTAssertEqual(byID["device.UDID-PHONE"]?.symbol, "iphone")
+        XCTAssertEqual(byID["device.UDID-PAD"]?.level, 88)
+        XCTAssertEqual(byID["device.UDID-PAD"]?.symbol, "ipad")
+        XCTAssertTrue(readings.allSatisfy { $0.kind == .device && $0.timestamp == t0 })
+    }
+
+    /// Private Wi-Fi address: the advert's instance/MAC is meaningless, the authTag picks the record.
+    func testDeviceIsIdentifiedByAuthTagNotByAdvertisedName() async {
+        let net = FakeNetwork()
+        net.phones["10.0.0.9"] = FakePhone(hostID: "HOST-PAD", name: "Test Pad", level: 42)
+        net.announcements = [announcement("00:00:00:00:00:01@looks-like-the-phones-mac", host: "10.0.0.9",
+                                          pairedWith: ["HOST-PAD"])]
+        let readings = await makeSource(net).readings(at: t0)
+        XCTAssertEqual(readings.map(\.sourceID), ["device.UDID-PAD"])
+        XCTAssertEqual(readings.first?.level, 42)
+    }
+
+    func testUnknownDeviceIsNeitherContactedNorShown() async {
+        let net = FakeNetwork()
+        net.phones["10.0.0.7"] = FakePhone(hostID: "HOST-STRANGER", name: "Stranger", level: 10)
+        net.announcements = [announcement("s", host: "10.0.0.7", pairedWith: ["HOST-STRANGER"])]
+        let readings = await makeSource(net).readings(at: t0)
+        XCTAssertEqual(readings, [])
+        XCTAssertEqual(net.connectedHosts, [], "adverts that match none of our pair records are not contacted")
+    }
+
+    func testDeviceThatRejectsOurRecordIsOmitted() async {
+        let net = FakeNetwork()
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-OTHER", name: "Unpaired", level: 50)   // pairing removed on device
+        net.announcements = [announcement("a", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
+        let readings = await makeSource(net).readings(at: t0)
+        XCTAssertEqual(readings, [])
+    }
+
+    func testDeviceThatDoesNotAnswerDoesNotBlockOrSlowTheOthers() async {
+        let net = standardNetwork()
+        net.hanging = ["10.0.0.5"]
+        var timings = WiFiTimings()
+        timings.read = 0.4
+        let source = makeSource(net, timings: timings)
+        let start = Date()
+        let readings = await source.readings(at: t0)
+        let elapsed = Date().timeIntervalSince(start)
+        XCTAssertEqual(readings.map(\.sourceID), ["device.UDID-PAD"])
+        XCTAssertLessThan(elapsed, 3, "bounded by the per-device timeout, not by the hanging device")
+    }
+
+    /// Two unresponsive devices must cost one timeout together, not one each: they are read concurrently.
+    func testUnresponsiveDevicesAreWaitedForConcurrentlyNotOneAfterAnother() async {
+        let net = standardNetwork()
+        net.hanging = ["10.0.0.5", "10.0.0.6"]
+        var timings = WiFiTimings()
+        timings.read = 0.5
+        let start = Date()
+        let readings = await makeSource(net, timings: timings).readings(at: t0)
+        XCTAssertEqual(readings, [])
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.5 + 0.35, "one timeout in total, not one per device")
+    }
+
+    func testSilentDeviceIsRetriedOnceAtItsLastKnownAddress() async {
+        let net = standardNetwork()
+        let source = makeSource(net)
+        _ = await source.readings(at: t0)                   // learns both addresses
+
+        net.announcements = [announcement("a", host: "10.0.0.6", pairedWith: ["HOST-PAD"])]   // phone went quiet
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-PHONE", name: "Test Phone", level: 59)
+        let readings = await source.readings(at: t0)
+        let byID = Dictionary(uniqueKeysWithValues: readings.map { ($0.sourceID, $0) })
+        XCTAssertEqual(byID["device.UDID-PHONE"]?.level, 59, "read via its remembered address")
+        XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.5" }.count, 2, "first sweep + exactly one direct attempt")
+    }
+
+    func testSilentDeviceThatStillDoesNotAnswerIsJustMissing() async {
+        let net = standardNetwork()
+        let source = makeSource(net)
+        _ = await source.readings(at: t0)
+        net.announcements = [announcement("a", host: "10.0.0.6", pairedWith: ["HOST-PAD"])]
+        net.phones["10.0.0.5"] = nil                          // asleep: connection fails
+        let readings = await source.readings(at: t0)
+        XCTAssertEqual(readings.map(\.sourceID), ["device.UDID-PAD"])
+    }
+
+    func testNeverSeenDeviceIsNotProbedBlindly() async {
+        let net = FakeNetwork()
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-PHONE", name: "Test Phone", level: 61)
+        let readings = await makeSource(net).readings(at: t0)   // nothing announced, nothing remembered
+        XCTAssertEqual(readings, [])
+        XCTAssertEqual(net.connectedHosts, [])
+    }
+
+    func testAnotherDeviceAtARememberedAddressIsNeverMisread() async {
+        let net = standardNetwork()
+        let source = makeSource(net)
+        _ = await source.readings(at: t0)
+        net.announcements = []
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-PAD", name: "Test Pad", level: 5)   // address now used by the iPad
+        net.phones["10.0.0.6"] = nil
+        let readings = await source.readings(at: t0)
+        XCTAssertEqual(readings, [], "the phone's record is refused by whoever sits at its old address")
+    }
+
+    func testNoKnownDevicesMeansNoBrowseResults() async {
+        let net = standardNetwork()
+        let readings = await makeSource(net, records: [:]).readings(at: t0)
+        XCTAssertEqual(readings, [])
+        XCTAssertEqual(net.connectedHosts, [])
+    }
+}

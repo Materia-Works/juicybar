@@ -1,0 +1,145 @@
+import Foundation
+
+/// Opens a lockdown channel to a numeric host. Real: a TCP socket. Tests: scripted channels.
+public protocol LockdownConnecting: Sendable {
+    func connect(host: String, connectTimeout: TimeInterval, total: TimeInterval) async throws -> LockdownChannel
+}
+
+public struct SocketLockdownConnector: LockdownConnecting {
+    public init() {}
+    public func connect(host: String, connectTimeout: TimeInterval, total: TimeInterval) async throws -> LockdownChannel {
+        try await SocketLockdownChannel.connect(host: host, connectTimeout: connectTimeout, total: total)
+    }
+}
+
+public struct WiFiTimings: Sendable {
+    public var browse: TimeInterval = 4          // how long to listen for Bonjour announcements
+    public var read: TimeInterval = 10           // whole reading of an announced device
+    public var directConnect: TimeInterval = 2   // connect to a remembered address
+    public var directRead: TimeInterval = 5      // whole reading over a remembered address
+    public init() {}
+}
+
+/// Dispositivi (iPhone/iPad) read over Wi-Fi (ADR 0001): Bonjour browse, then one lockdown session per
+/// device, all concurrently and each bounded by its own timeout, so a device that does not answer
+/// never blocks or slows the others.
+///
+/// Which device an advert is comes from its authTag, matched against the pair records of the UDIDs we
+/// know, never from the advertised (possibly private, rotating) Wi-Fi MAC. Adverts that match none of
+/// our records are not even contacted. Pair records are fetched at the start of a sweep, held in local
+/// variables, and gone when the sweep returns.
+public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
+    private let browser: MobdevBrowsing
+    private let connector: LockdownConnecting
+    private let records: PairRecordProviding
+    private let known: KnownDeviceListing
+    private let timings: WiFiTimings
+    private let lock = NSLock()
+    /// UDID -> last host that answered (memory only). Measured 2026-12-18: a sleeping phone sometimes
+    /// still answers there although it stopped announcing (work iPhone: 4 direct hits in 19 misses).
+    private var lastAddress: [String: String] = [:]
+
+    public init(browser: MobdevBrowsing, connector: LockdownConnecting, records: PairRecordProviding,
+                known: KnownDeviceListing, timings: WiFiTimings = WiFiTimings()) {
+        self.browser = browser
+        self.connector = connector
+        self.records = records
+        self.known = known
+        self.timings = timings
+    }
+
+    /// The production wiring.
+    public static func makeDefault() -> WiFiDeviceSource {
+        WiFiDeviceSource(browser: BonjourMobdevBrowser(), connector: SocketLockdownConnector(),
+                         records: UsbmuxdPairRecords(), known: KnownDevices.makeDefault())
+    }
+
+    public func readings(at now: Date) async -> [Reading] {
+        let credentials = await loadCredentials()
+        guard !credentials.isEmpty else { return [] }
+
+        // 1. Announced devices: the advert's authTag says which of our records it accepts.
+        let announcements = await browser.browse(for: timings.browse)
+        var jobs: [(udid: String, record: PairRecord, announcement: MobdevAnnouncement)] = []
+        for a in announcements {
+            for (udid, record) in credentials where MobdevAuthTag.matches(a, hostID: record.hostID) {
+                jobs.append((udid, record, a))
+            }
+        }
+        var found: [String: DeviceBattery] = [:]
+        let announced = await concurrently(jobs) { [self] job in
+            (job.udid, await read(udid: job.udid, job.announcement.addresses, record: job.record, timings.read, connect: 3))
+        }
+        for (udid, battery) in announced { if let battery { found[udid] = battery } }
+
+        // 2. Known devices that did not announce themselves: one direct attempt at the last address.
+        let silent = lock.withLock { lastAddress.filter { found[$0.key] == nil && credentials[$0.key] != nil } }
+        let direct = await concurrently(Array(silent)) { [self] udid, host in
+            (udid, await read(udid: udid, [host], record: credentials[udid]!, timings.directRead, connect: timings.directConnect))
+        }
+        for (udid, battery) in direct { if let battery { found[udid] = battery } }
+
+        return found.map { udid, b in
+            Reading(sourceID: "device.\(udid)", kind: .device, name: b.name, level: b.level,
+                    isCharging: b.isCharging, symbol: Self.symbol(for: b.deviceClass), timestamp: now)
+        }
+    }
+
+    private func loadCredentials() async -> [String: PairRecord] {
+        var out: [String: PairRecord] = [:]
+        for udid in await known.knownUDIDs() {
+            if let record = try? await records.pairRecord(forUDID: udid) { out[udid] = record }
+        }
+        return out
+    }
+
+    static func symbol(for deviceClass: String?) -> String {
+        deviceClass == "iPad" ? "ipad" : "iphone"
+    }
+
+    /// Tries `hosts` in order with one bounded reading each; remembers the host that answered.
+    private func read(udid: String, _ hosts: [String], record: PairRecord, _ total: TimeInterval,
+                      connect: TimeInterval) async -> DeviceBattery? {
+        for host in hosts {
+            if let battery = try? await withDeadline(total, { [self] in
+                let channel = try await connector.connect(host: host, connectTimeout: connect, total: total)
+                defer { channel.close() }
+                return try await LockdownReader.readBattery(over: channel, record: record)
+            }) {
+                lock.withLock { lastAddress[udid] = host }
+                return battery
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - Concurrency helpers
+
+private func concurrently<I: Sendable, O: Sendable>(_ inputs: [I], _ work: @escaping @Sendable (I) async -> O) async -> [O] {
+    await withTaskGroup(of: O.self) { group in
+        for input in inputs { group.addTask { await work(input) } }
+        var out: [O] = []
+        for await o in group { out.append(o) }
+        return out
+    }
+}
+
+private func concurrently<K: Sendable, V: Sendable, O: Sendable>(_ inputs: [(key: K, value: V)],
+                                                                 _ work: @escaping @Sendable (K, V) async -> O) async -> [O] {
+    await concurrently(inputs.map { ($0.key, $0.value) }) { await work($0.0, $0.1) }
+}
+
+/// Runs `operation`, giving up with `.timeout` after `seconds`. The operation must honour cancellation.
+func withDeadline<T: Sendable>(_ seconds: TimeInterval,
+                               _ operation: @escaping @Sendable () async throws -> T) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            throw LockdownError.timeout
+        }
+        defer { group.cancelAll() }
+        return try await group.next()!
+    }
+}
