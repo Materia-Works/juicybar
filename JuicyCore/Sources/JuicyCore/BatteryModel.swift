@@ -10,9 +10,24 @@ public final class BatteryModel: @unchecked Sendable {
     private var origin: [String: Int] = [:]   // sourceID -> index of the source that reported it
     private var lastUpdated: Date?
 
-    public init(sources: [BatterySource], clock: ModelClock = SystemClock()) {
+    private let store: ReadingStore
+    private let staleAfter: TimeInterval
+
+    /// - Parameters:
+    ///   - cadence: how often a fresh Lettura is expected; a row older than `cadence + grace` is stale.
+    ///   - store: where every Lettura is kept; the last known Dispositivi are restored from it at start.
+    public init(sources: [BatterySource], clock: ModelClock = SystemClock(),
+                store: ReadingStore = NoReadingStore(), cadence: TimeInterval = 300, grace: TimeInterval = 120) {
         self.sources = sources
         self.clock = clock
+        self.store = store
+        self.staleAfter = cadence + grace
+        // Ultima lettura of every known Dispositivo, shown before the first sweep answers. Only devices:
+        // accessories and the Mac report themselves each sweep, and a stored accessory could never be evicted.
+        for r in store.load() where r.kind == .device {
+            if let old = latest[r.sourceID], old.timestamp >= r.timestamp { continue }
+            latest[r.sourceID] = r
+        }
     }
 
     /// Requests a new Lettura from every source, concurrently, and folds in each emission as soon as the
@@ -47,11 +62,14 @@ public final class BatteryModel: @unchecked Sendable {
     private func merge(_ fresh: [Reading], fromSource index: Int, at now: Date) {
         lock.withLock {
             for reading in fresh {
+                // A late answer never replaces a newer one.
+                if let old = latest[reading.sourceID], old.timestamp > reading.timestamp { continue }
                 latest[reading.sourceID] = reading
                 origin[reading.sourceID] = index
             }
             lastUpdated = now
         }
+        store.append(fresh)
     }
 
     /// Accessories this source reported before and did not report in the sweep that just ended (turned
@@ -69,12 +87,17 @@ public final class BatteryModel: @unchecked Sendable {
 
     public var panelState: PanelState {
         lock.lock(); defer { lock.unlock() }
+        let now = clock.now
         let groups: [PanelGroup] = PanelGroupKind.allCases.compactMap { kind in
             let rows = latest.values
                 .filter { Self.group(for: $0.kind) == kind }
                 .sorted { ($0.name, $0.sourceID) < ($1.name, $1.sourceID) }
-                .map { PanelRow(id: $0.sourceID, displayName: $0.name, level: $0.level,
-                                band: ColourBand(level: $0.level), isCharging: $0.isCharging, symbol: $0.symbol, parts: $0.parts) }
+                .map { r -> PanelRow in
+                    let age = max(0, now.timeIntervalSince(r.timestamp))
+                    return PanelRow(id: r.sourceID, displayName: r.name, level: r.level,
+                                    band: ColourBand(level: r.level), isCharging: r.isCharging, symbol: r.symbol,
+                                    parts: r.parts, age: age, isStale: age > staleAfter)
+                }
             return rows.isEmpty ? nil : PanelGroup(kind: kind, rows: rows)
         }
         return PanelState(groups: groups, lastUpdated: lastUpdated)

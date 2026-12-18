@@ -282,3 +282,97 @@ extension BatteryModelTests {
         XCTAssertEqual(model.panelState.groups.first?.rows.map(\.displayName), ["Keyboard"], "gone once the sweep ended without it")
     }
 }
+
+// MARK: - Ultima lettura: stale rows, store, restart
+
+private final class MutableClock: ModelClock, @unchecked Sendable {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+}
+
+private final class MemoryStore: ReadingStore, @unchecked Sendable {
+    var saved: [Reading] = []
+    func load() -> [Reading] { saved }
+    func append(_ readings: [Reading]) { saved += readings }
+}
+
+extension BatteryModelTests {
+    private func ipad(_ level: Int) -> [(id: String, kind: SourceKind, name: String, level: Int, charging: Bool)] {
+        [("device.ipad", .device, "iPad", level, false)]
+    }
+
+    private func ipadRow(_ model: BatteryModel) -> PanelRow? {
+        model.panelState.groups.first { $0.kind == .devices }?.rows.first
+    }
+
+    func testRowTurnsStaleWithItsAgeAfterCadencePlusGraceAndIsFreshAgainOnNextReading() async {
+        let clock = MutableClock(t0)
+        let source = FakeSource(ipad(78))
+        let model = BatteryModel(sources: [source], clock: clock, cadence: 300, grace: 120)
+        await model.refresh()
+        XCTAssertEqual(ipadRow(model)?.isStale, false)
+
+        clock.now = t0.addingTimeInterval(420)                 // exactly cadence + grace: still fresh
+        XCTAssertEqual(ipadRow(model)?.isStale, false)
+
+        source.items = []                                      // the iPad stops answering
+        clock.now = t0.addingTimeInterval(2400)                // 40 minutes later
+        await model.refresh()
+        let stale = ipadRow(model)
+        XCTAssertEqual(stale?.isStale, true)
+        XCTAssertEqual(stale?.level, 78, "the Ultima lettura is kept, not dropped")
+        XCTAssertEqual(stale?.age, 2400)
+
+        source.items = ipad(70)                                // it answers again
+        await model.refresh()
+        XCTAssertEqual(ipadRow(model)?.isStale, false)
+        XCTAssertEqual(ipadRow(model)?.level, 70)
+        XCTAssertEqual(ipadRow(model)?.age, 0)
+    }
+
+    func testRestartShowsLastKnownDeviceImmediatelyAndStaleWhenOld() async {
+        let store = MemoryStore()
+        let clock = MutableClock(t0)
+        let first = BatteryModel(sources: [FakeSource(ipad(78))], clock: clock, store: store)
+        await first.refresh()
+
+        clock.now = t0.addingTimeInterval(3600)                // app quit for an hour, then relaunched
+        let relaunched = BatteryModel(sources: [FakeSource([])], clock: clock, store: store)
+        let row = ipadRow(relaunched)                          // before any refresh
+        XCTAssertEqual(row?.level, 78)
+        XCTAssertEqual(row?.isStale, true)
+        XCTAssertEqual(row?.age, 3600)
+    }
+
+    func testRestartRestoresOnlyDevicesNotAccessories() async {
+        let store = MemoryStore()
+        let first = BatteryModel(sources: [FakeSource([("kb", .accessory, "Keyboard", 60, false),
+                                                       ("mac", .mac, "Mac", 90, false)] + ipad(50))],
+                                 clock: FakeClock(now: t0), store: store)
+        await first.refresh()
+        let relaunched = BatteryModel(sources: [], clock: FakeClock(now: t0), store: store)
+        XCTAssertEqual(relaunched.panelState.groups.map(\.kind), [.devices])
+    }
+
+    func testEveryReadingIsStoredAndALateOlderAnswerDoesNotReplaceANewerOne() async {
+        let store = MemoryStore()
+        let model = BatteryModel(sources: [FakeSource(ipad(60))], clock: FakeClock(now: t0), store: store)
+        await model.refresh()
+        XCTAssertEqual(store.saved.map(\.level), [60])
+
+        let older = Reading(sourceID: "device.ipad", kind: .device, name: "iPad", level: 10,
+                            isCharging: false, timestamp: t0.addingTimeInterval(-100))
+        let lateModel = BatteryModel(sources: [PartsSource(older)], clock: FakeClock(now: t0), store: store)
+        await lateModel.refresh()                              // restored t0 reading beats the older answer
+        XCTAssertEqual(ipadRow(lateModel)?.level, 60)
+    }
+
+    func testManualRefreshAsksEverySourceAgain() async {
+        let source = FakeSource(ipad(60))
+        let model = BatteryModel(sources: [source], clock: FakeClock(now: t0))
+        await model.refresh()
+        source.items = ipad(55)
+        await model.refresh()
+        XCTAssertEqual(ipadRow(model)?.level, 55)
+    }
+}
