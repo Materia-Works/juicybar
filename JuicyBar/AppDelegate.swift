@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Default cadence: 5 minutes.
     private static let refreshInterval: TimeInterval = 300
 
-    private let battery = BatteryModel(sources: [MacBatterySource()])
+    private let battery = BatteryModel(sources: [MacBatterySource(), AccessoryBatterySource()])
     private let viewModel = PanelViewModel()
     private var statusItem: NSStatusItem!
     private var panel: PanelController!

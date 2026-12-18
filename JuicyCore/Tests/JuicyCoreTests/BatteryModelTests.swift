@@ -86,3 +86,24 @@ final class BatteryModelTests: XCTestCase {
         XCTAssertEqual(model.menuBarState, .neutral)
     }
 }
+
+extension BatteryModelTests {
+    func testAccessoryAppearsUpdatesAndDisappears() async {
+        let source = FakeSource([("kb", .accessory, "Magic Keyboard", 62, false)])
+        let model = BatteryModel(sources: [source], clock: FakeClock(now: t0))
+        await model.refresh()
+        var rows = model.panelState.groups.first { $0.kind == .accessories }?.rows
+        XCTAssertEqual(rows?.map(\.displayName), ["Magic Keyboard"])
+        XCTAssertEqual(rows?.map(\.level), [62])
+
+        source.items = [("kb", .accessory, "Magic Keyboard", 55, false)]
+        await model.refresh()
+        rows = model.panelState.groups.first { $0.kind == .accessories }?.rows
+        XCTAssertEqual(rows?.map(\.level), [55])
+
+        source.items = []
+        await model.refresh()
+        // A source that stops reporting is dropped (Ultima lettura greying arrives with #5).
+        XCTAssertNil(model.panelState.groups.first { $0.kind == .accessories })
+    }
+}

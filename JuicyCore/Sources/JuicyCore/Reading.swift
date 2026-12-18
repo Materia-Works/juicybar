@@ -28,16 +28,18 @@ public struct Reading: Sendable, Equatable {
     public var level: Int          // 0...100
     public var isCharging: Bool
     public var parts: AirPodsParts?
+    public var symbol: String?     // optional SF Symbol for the row
     public var timestamp: Date
 
     public init(sourceID: String, kind: SourceKind, name: String, level: Int,
-                isCharging: Bool, parts: AirPodsParts? = nil, timestamp: Date) {
+                isCharging: Bool, parts: AirPodsParts? = nil, symbol: String? = nil, timestamp: Date) {
         self.sourceID = sourceID
         self.kind = kind
         self.name = name
         self.level = level
         self.isCharging = isCharging
         self.parts = parts
+        self.symbol = symbol
         self.timestamp = timestamp
     }
 }

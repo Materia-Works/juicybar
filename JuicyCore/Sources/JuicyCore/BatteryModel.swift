@@ -22,6 +22,9 @@ public final class BatteryModel: @unchecked Sendable {
             fresh += await source.readings(at: now)
         }
         lock.withLock {
+            // Accessories that stopped reporting (turned off, disconnected) leave the panel.
+            let freshIDs = Set(fresh.map(\.sourceID))
+            latest = latest.filter { $0.value.kind != .accessory || freshIDs.contains($0.key) }
             for reading in fresh { latest[reading.sourceID] = reading }
             lastUpdated = now
         }
@@ -34,7 +37,7 @@ public final class BatteryModel: @unchecked Sendable {
                 .filter { Self.group(for: $0.kind) == kind }
                 .sorted { ($0.name, $0.sourceID) < ($1.name, $1.sourceID) }
                 .map { PanelRow(id: $0.sourceID, displayName: $0.name, level: $0.level,
-                                band: ColourBand(level: $0.level), isCharging: $0.isCharging) }
+                                band: ColourBand(level: $0.level), isCharging: $0.isCharging, symbol: $0.symbol) }
             return rows.isEmpty ? nil : PanelGroup(kind: kind, rows: rows)
         }
         return PanelState(groups: groups, lastUpdated: lastUpdated)
