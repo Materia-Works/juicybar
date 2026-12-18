@@ -24,13 +24,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let viewModel = PanelViewModel()
     private var statusItem: NSStatusItem!
     private var panel: PanelController!
+    let settings = AppSettings(store: UserDefaults.standard)
+    private let launchAtLogin = LaunchAtLogin()
+    private lazy var settingsWindow = SettingsWindowController(settings: settings, launchAtLogin: launchAtLogin)
     private var timer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         viewModel.onRefresh = { [weak self] in self?.refresh() }
-        viewModel.onSettings = { /* settings arrive in a later ticket */ }
+        viewModel.onSettings = { [weak self] in self?.panel.close(); self?.settingsWindow.show() }
         viewModel.onQuit = { NSApp.terminate(nil) }
         panel = PanelController(viewModel: viewModel)
+        launchAtLogin.applyDefaultOnce(settings.consumeFirstLaunch())
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {

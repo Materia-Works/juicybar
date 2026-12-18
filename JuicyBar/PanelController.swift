@@ -9,10 +9,11 @@ final class GlassPanel: NSPanel {
 
 /// Glass chrome: blur + indigo gradient tint + 1 px inner stroke, radius 30.
 struct GlassBackground: View {
+    var cornerRadius: CGFloat = 30
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         let theme = Theme(scheme)
-        let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         ZStack {
             shape.fill(theme.glassTint)
             shape.strokeBorder(theme.glassLine, lineWidth: 1)
