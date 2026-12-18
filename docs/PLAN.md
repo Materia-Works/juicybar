@@ -34,7 +34,7 @@ Decisions settled in the design interview of 2026-12-18. Vocabulary: [GLOSSARY.m
 
 ## Open
 
-- **Refresh interval** — waits on the Wi-Fi reliability test. Early data: iPad always reachable; iPhones often stop advertising when locked (work iPhone 1/6 in the first run; asleep within minutes of locking, not even answering ping). **But while used as Continuity Camera, locked and cable-free, the work iPhone answered 10/10 reads at 30 s intervals (~1.5 s each, 2026-12-18)** — the key use case is covered; idle-in-pocket readings will be stale and shown greyed. Retrying a sleeping iPhone at its last known address never succeeded, so the reader won't do it. Default normal cadence: 5 minutes.
+- **Refresh interval** — waits on the Wi-Fi reliability test. Early data: iPad always reachable; iPhones often stop advertising when locked (work iPhone 1/6 in the first run; asleep within minutes of locking, not even answering ping). **But while used as Continuity Camera, locked and cable-free, the work iPhone answered 10/10 reads at 30 s intervals (~1.5 s each, 2026-12-18)** — the key use case is covered; idle-in-pocket readings will be stale and shown greyed. Retrying a sleeping iPhone at its last known address (port 62078, short timeout) does sometimes work: in the 2-hour run at 5-minute cadence the iPad was read 22/23 times via Bonjour, the personal iPhone 18 times via Bonjour plus 4 via the direct retry, and the work iPhone 4 via Bonjour plus 4 via the direct retry (15 timeouts). So when a Dispositivo is not announced, the reader makes ONE direct attempt at its last known address. Default normal cadence: 5 minutes.
 - **Apple Watch** — retry reading it through its iPhone (companion service) once it is charged.
 
 ## Perimeter
