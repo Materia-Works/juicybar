@@ -54,8 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func refresh() {
         Task { [battery, viewModel] in
-            await battery.refresh()
-            viewModel.state = battery.panelState
+            // Publish as each source finishes: the Mac's own row must not wait for the Wi-Fi sweep.
+            await battery.refresh { @MainActor in viewModel.state = battery.panelState }
         }
     }
 }

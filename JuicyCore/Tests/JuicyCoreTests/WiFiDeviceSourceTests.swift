@@ -34,13 +34,22 @@ private final class FakeNetwork: LockdownConnecting, MobdevBrowsing, @unchecked 
     private let lock = NSLock()
     var phones: [String: FakePhone] = [:]            // host -> phone
     var hanging: Set<String> = []                    // hosts that never answer
+    private var gates: [String: AsyncStream<Void>] = [:]   // hosts that answer once the test lets them
+    private var openers: [String: AsyncStream<Void>.Continuation] = [:]
+
+    func hold(_ host: String) {
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        lock.withLock { gates[host] = gate; openers[host] = open }
+    }
+    func release(_ host: String) { _ = lock.withLock { openers[host] }?.yield() }
     var announcements: [MobdevAnnouncement] = []
-    private(set) var connectedHosts: [String] = []
+    var connectedHosts: [String] = []
 
     func browse(for seconds: TimeInterval) async -> [MobdevAnnouncement] { lock.withLock { announcements } }
 
     func connect(host: String, connectTimeout: TimeInterval, total: TimeInterval) async throws -> LockdownChannel {
         lock.withLock { connectedHosts.append(host) }
+        if let gate = lock.withLock({ gates[host] }) { for await _ in gate { break } }
         if lock.withLock({ hanging.contains(host) }) { try await Task.sleep(nanoseconds: 60_000_000_000) }
         guard let phone = lock.withLock({ phones[host] }) else { throw LockdownError.unreachable }
         return phone
@@ -144,6 +153,43 @@ final class WiFiDeviceSourceTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(start), 0.5 + 0.35, "one timeout in total, not one per device")
     }
 
+    /// A device that answers is emitted at once, while another announced device is still blocked.
+    func testAnsweringDeviceIsEmittedWhileAnotherIsStillBlocked() async {
+        let net = standardNetwork()
+        net.hold("10.0.0.5")                                // the phone is blocked until the test says so
+        let (stream, cont) = AsyncStream<[Reading]>.makeStream()
+        let seen = StreamReader(stream)
+        let source = makeSource(net)
+        let sweep = Task { await source.readings(at: t0) { cont.yield($0) } }
+
+        let first = await seen.next()
+        XCTAssertEqual(first?.map(\.sourceID), ["device.UDID-PAD"], "the iPad is out while the phone is still blocked")
+
+        net.release("10.0.0.5")
+        let second = await seen.next()
+        XCTAssertEqual(second?.map(\.sourceID), ["device.UDID-PHONE"])
+        await sweep.value
+    }
+
+    /// The same holds for the direct attempt at a silent device: it is not queued behind a blocked one.
+    func testDirectRetryResultIsEmittedWhileAnAnnouncedDeviceIsStillBlocked() async {
+        let net = standardNetwork()
+        let source = makeSource(net)
+        _ = await source.readings(at: t0)                   // learns both addresses
+        net.announcements = [announcement("a", host: "10.0.0.6", pairedWith: ["HOST-PAD"])]   // phone went quiet
+        net.hold("10.0.0.6")                                // the announced iPad is blocked
+        let (stream, cont) = AsyncStream<[Reading]>.makeStream()
+        let seen = StreamReader(stream)
+        let sweep = Task { await source.readings(at: t0) { cont.yield($0) } }
+
+        let first = await seen.next()
+        XCTAssertEqual(first?.map(\.sourceID), ["device.UDID-PHONE"], "the silent phone's direct read is out first")
+        net.release("10.0.0.6")
+        let second = await seen.next()
+        XCTAssertEqual(second?.map(\.sourceID), ["device.UDID-PAD"])
+        await sweep.value
+    }
+
     func testSilentDeviceIsRetriedOnceAtItsLastKnownAddress() async {
         let net = standardNetwork()
         let source = makeSource(net)
@@ -155,6 +201,24 @@ final class WiFiDeviceSourceTests: XCTestCase {
         let byID = Dictionary(uniqueKeysWithValues: readings.map { ($0.sourceID, $0) })
         XCTAssertEqual(byID["device.UDID-PHONE"]?.level, 59, "read via its remembered address")
         XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.5" }.count, 2, "first sweep + exactly one direct attempt")
+    }
+
+    /// The direct attempt is for devices that did not announce. An announced device that fails is not
+    /// tried again; a silent one still is, in the same sweep.
+    func testAnnouncedDeviceThatFailsIsNotRetriedButSilentOneIs() async {
+        let net = standardNetwork()
+        let source = makeSource(net)
+        _ = await source.readings(at: t0)                   // learns both addresses
+        net.connectedHosts.removeAll()
+
+        // Phone announces but its session fails now; the iPad went quiet but is still reachable.
+        net.announcements = [announcement("a", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-OTHER", name: "Test Phone", level: 1)
+        let readings = await source.readings(at: t0)
+
+        XCTAssertEqual(readings.map(\.sourceID), ["device.UDID-PAD"], "silent iPad read at its remembered address")
+        XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.5" }.count, 1, "announced phone: one attempt, no direct retry")
+        XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.6" }.count, 1, "silent iPad: exactly one direct attempt")
     }
 
     func testSilentDeviceThatStillDoesNotAnswerIsJustMissing() async {
