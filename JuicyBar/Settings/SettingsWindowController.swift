@@ -1,0 +1,54 @@
+import AppKit
+import SwiftUI
+import JuicyCore
+
+/// The Settings window: glass chrome like the panel, sidebar on the left (mockup section 5).
+@MainActor
+final class SettingsWindowController {
+    private var window: NSWindow?
+    private let settings: AppSettings
+    private let launchAtLogin: LaunchAtLogin
+
+    init(settings: AppSettings, launchAtLogin: LaunchAtLogin) {
+        self.settings = settings
+        self.launchAtLogin = launchAtLogin
+    }
+
+    func show() {
+        if window == nil { window = makeWindow() }
+        launchAtLogin.refresh()
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    private func makeWindow() -> NSWindow {
+        let root = SettingsView(settings: settings, launchAtLogin: launchAtLogin)
+            .background(GlassBackground(cornerRadius: 0))
+            .ignoresSafeArea()
+        let hosting = NSHostingView(rootView: root)
+        let effect = NSVisualEffectView()
+        effect.material = .hudWindow
+        effect.blendingMode = .behindWindow
+        effect.state = .active
+        hosting.translatesAutoresizingMaskIntoConstraints = false
+        effect.addSubview(hosting)
+        NSLayoutConstraint.activate([
+            hosting.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
+            hosting.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
+            hosting.topAnchor.constraint(equalTo: effect.topAnchor),
+            hosting.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
+        ])
+
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 520),
+                         styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                         backing: .buffered, defer: false)
+        w.titleVisibility = .hidden
+        w.titlebarAppearsTransparent = true
+        w.isMovableByWindowBackground = true
+        w.isReleasedWhenClosed = false
+        w.title = String(localized: "footer.settings")
+        w.contentView = effect
+        w.center()
+        return w
+    }
+}

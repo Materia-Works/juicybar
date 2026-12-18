@@ -1,0 +1,198 @@
+import SwiftUI
+import JuicyCore
+
+/// Sidebar sections, in mockup order. Later tickets (#13 Aspetto, #14 Dispositivi, #16 Licenza, Info)
+/// replace their placeholder by adding a case to `SettingsView.content`.
+enum SettingsSection: String, CaseIterable, Identifiable {
+    case general, appearance, devices, notifications, license, about
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .general: return "settings.section.general"
+        case .appearance: return "settings.section.appearance"
+        case .devices: return "settings.section.devices"
+        case .notifications: return "settings.section.notifications"
+        case .license: return "settings.section.license"
+        case .about: return "settings.section.about"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape"
+        case .appearance: return "paintbrush"
+        case .devices: return "iphone"
+        case .notifications: return "bell"
+        case .license: return "key"
+        case .about: return "info.circle"
+        }
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var launchAtLogin: LaunchAtLogin
+    @State private var selection: SettingsSection = .general
+    @Environment(\.colorScheme) private var scheme
+
+    private var theme: Theme { Theme(scheme) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+            Rectangle().fill(theme.sep).frame(width: 0.5)
+            ScrollView { content.padding(.top, 52).padding(.horizontal, 28).padding(.bottom, 24) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .frame(minWidth: 780, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(SettingsSection.allCases) { section in
+                Button { selection = section } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: section.symbol).font(.system(size: 13)).opacity(0.8).frame(width: 16)
+                        Text(section.title).font(.system(size: 13, weight: selection == section ? .semibold : .regular))
+                        Spacer()
+                    }
+                    .foregroundStyle(theme.text)
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(selection == section ? Color.accentColor.opacity(0.22) : .clear))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == section ? .isSelected : [])
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 10).padding(.top, 52).padding(.bottom, 14)
+        .frame(width: 200)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch selection {
+        case .general: GeneralPane(settings: settings, launchAtLogin: launchAtLogin, theme: theme)
+        case .notifications: NotificationsPane(settings: settings, theme: theme)
+        default: PlaceholderPane(section: selection, theme: theme)
+        }
+    }
+}
+
+// MARK: - Panes
+
+private struct GeneralPane: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var launchAtLogin: LaunchAtLogin
+    let theme: Theme
+
+    var body: some View {
+        PaneScaffold(title: "settings.section.general", lead: "settings.general.lead", theme: theme) {
+            SettingsGroup(title: "settings.general.group.startup", theme: theme) {
+                SettingsRow(title: "settings.launchAtLogin.title", detail: launchAtLogin.needsAttention
+                            ? "settings.launchAtLogin.attention" : "settings.launchAtLogin.detail", theme: theme) {
+                    Toggle("", isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
+                        .toggleStyle(.switch).labelsHidden()
+                }
+            }
+            SettingsGroup(title: "settings.general.group.alerts", theme: theme) {
+                SettingsRow(title: "settings.threshold.title", detail: "settings.threshold.detail", theme: theme) {
+                    HStack(spacing: 10) {
+                        Slider(value: Binding(get: { Double(settings.threshold) },
+                                              set: { settings.threshold = Int($0.rounded()) }),
+                               in: Double(AppSettings.thresholdRange.lowerBound)...Double(AppSettings.thresholdRange.upperBound),
+                               step: 1)
+                            .frame(width: 160)
+                        Text("\(settings.threshold)%")
+                            .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
+                            .foregroundStyle(theme.text).frame(width: 44, alignment: .trailing)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct NotificationsPane: View {
+    @ObservedObject var settings: AppSettings
+    let theme: Theme
+
+    var body: some View {
+        PaneScaffold(title: "settings.section.notifications", lead: "settings.notifications.lead", theme: theme) {
+            SettingsGroup(title: "settings.notifications.group", theme: theme) {
+                SettingsRow(title: "settings.notifications.low.title", detail: "settings.notifications.low.detail", theme: theme) {
+                    Toggle("", isOn: $settings.notificationsEnabled).toggleStyle(.switch).labelsHidden()
+                }
+            }
+        }
+    }
+}
+
+private struct PlaceholderPane: View {
+    let section: SettingsSection
+    let theme: Theme
+
+    var body: some View {
+        PaneScaffold(title: section.title, lead: "settings.placeholder", theme: theme) { EmptyView() }
+    }
+}
+
+// MARK: - Building blocks (mockup .smain / .grp / .card / .prow)
+
+private struct PaneScaffold<Body: View>: View {
+    let title: LocalizedStringKey
+    let lead: LocalizedStringKey
+    let theme: Theme
+    @ViewBuilder let body_: () -> Body
+
+    init(title: LocalizedStringKey, lead: LocalizedStringKey, theme: Theme, @ViewBuilder content: @escaping () -> Body) {
+        self.title = title; self.lead = lead; self.theme = theme; body_ = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(theme.text)
+            Text(lead).font(.system(size: 12.5)).foregroundStyle(theme.text2).padding(.top, 2).padding(.bottom, 18)
+            body_()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SettingsGroup<Body: View>: View {
+    let title: LocalizedStringKey
+    let theme: Theme
+    @ViewBuilder let content: () -> Body
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.system(size: 11, weight: .bold)).tracking(1).textCase(.uppercase)
+                .foregroundStyle(theme.text2).padding(.horizontal, 6)
+            VStack(spacing: 0, content: content)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.tile))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(theme.tileLine, lineWidth: 1))
+        }
+        .padding(.bottom, 16)
+    }
+}
+
+private struct SettingsRow<Control: View>: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+    let theme: Theme
+    @ViewBuilder let control: () -> Control
+
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(theme.text)
+                Text(detail).font(.system(size: 11.5)).foregroundStyle(theme.text2)
+            }
+            Spacer(minLength: 0)
+            control()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 11)
+    }
+}
