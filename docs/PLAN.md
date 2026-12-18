@@ -34,14 +34,14 @@ Decisions settled in the design interview of 2026-12-18. Vocabulary: [CONTEXT.md
 
 ## Open
 
-- **Refresh interval** — waits on the Wi-Fi reliability test. Early data: iPad always reachable; iPhones often stop advertising when locked (work iPhone 1/6 in the first run; asleep within minutes of locking, not even answering ping). **But while used as Continuity Camera, locked and cable-free, the work iPhone answered 10/10 reads at 30 s intervals (~1.5 s each, 2026-12-18)** — the key use case is covered; idle-in-pocket readings will be stale and shown greyed.
+- **Refresh interval** — waits on the Wi-Fi reliability test. Early data: iPad always reachable; iPhones often stop advertising when locked (work iPhone 1/6 in the first run; asleep within minutes of locking, not even answering ping). **But while used as Continuity Camera, locked and cable-free, the work iPhone answered 10/10 reads at 30 s intervals (~1.5 s each, 2026-12-18)** — the key use case is covered; idle-in-pocket readings will be stale and shown greyed. Retrying a sleeping iPhone at its last known address never succeeded, so the reader won't do it. Default normal cadence: 5 minutes.
 - **Apple Watch** — retry reading it through its iPhone (companion service) once it is charged.
 
 ## Perimeter
 
 - **Rollout / kill switch:** Sparkle channel; a bad build is pulled by publishing a newer appcast entry. Polar can disable sales/keys.
 - **Observability:** local only — a diagnostics view showing per-device last success, last error and reachability; no telemetry leaves the Mac.
-- **Testing:** unit tests on parsing (battery plist, IOKit values, license responses) and the reading scheduler with a fake transport; manual end-to-end checklist against real devices per release.
+- **Testing:** three seams, agreed 2026-12-18 — (A) the battery model fed by fake sources and a fake clock (primary); (B) the Swift lockdown client against recorded device exchanges; (C) trial and Licenza with a fake clock and fake Polar responses. UI checked by hand against the mockup; manual end-to-end checklist against real devices per release.
 - **Data lifecycle & compliance:** pair records are credentials granting full lockdown access to the user's phones — read in memory only, never copied, logged or sent anywhere. Readings stay on the Mac. Only network traffic besides the LAN: Polar license activation and Sparkle update checks.
 - **Ops owner:** the developer (sole); Polar handles payments, VAT and refunds.
 - **Revisit triggers:** iOS/macOS release changes mobdev2/lockdown behaviour; Polar pricing or terms change; Apple trademark complaint about the name.
