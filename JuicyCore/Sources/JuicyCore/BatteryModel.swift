@@ -7,6 +7,7 @@ public final class BatteryModel: @unchecked Sendable {
     private let clock: ModelClock
     private let lock = NSLock()
     private var latest: [String: Reading] = [:]
+    private var origin: [String: Int] = [:]   // sourceID -> index of the source that reported it
     private var lastUpdated: Date?
 
     public init(sources: [BatterySource], clock: ModelClock = SystemClock()) {
@@ -14,18 +15,39 @@ public final class BatteryModel: @unchecked Sendable {
         self.clock = clock
     }
 
-    /// Requests a new Lettura from every source and folds the results in.
-    public func refresh() async {
+    /// Requests a new Lettura from every source, concurrently, and folds each source's result in as soon
+    /// as that source finishes, so a slow source (the Wi-Fi sweep) never delays another's rows.
+    ///
+    /// Invariant: after a source finishes, its rows are in `panelState` before `onUpdate` runs; the last
+    /// `onUpdate` of a refresh therefore sees every source. `onUpdate` takes no state on purpose: it
+    /// reads `panelState` when it runs, so concurrent or reordered callbacks can never publish an older
+    /// state over a newer one.
+    public func refresh(onUpdate: @escaping @Sendable () async -> Void = {}) async {
         let now = clock.now
-        var fresh: [Reading] = []
-        for source in sources {
-            fresh += await source.readings(at: now)
+        await withTaskGroup(of: Void.self) { group in
+            for (index, source) in sources.enumerated() {
+                group.addTask { [self] in
+                    let fresh = await source.readings(at: now)
+                    merge(fresh, fromSource: index, at: now)
+                    await onUpdate()
+                }
+            }
         }
+    }
+
+    private func merge(_ fresh: [Reading], fromSource index: Int, at now: Date) {
         lock.withLock {
-            // Accessories that stopped reporting (turned off, disconnected) leave the panel.
+            // Accessories this source reported before and no longer reports (turned off, disconnected)
+            // leave the panel.
             let freshIDs = Set(fresh.map(\.sourceID))
-            latest = latest.filter { $0.value.kind != .accessory || freshIDs.contains($0.key) }
-            for reading in fresh { latest[reading.sourceID] = reading }
+            latest = latest.filter { id, reading in
+                reading.kind != .accessory || origin[id] != index || freshIDs.contains(id)
+            }
+            for reading in fresh {
+                latest[reading.sourceID] = reading
+                origin[reading.sourceID] = index
+            }
+            origin = origin.filter { latest[$0.key] != nil }
             lastUpdated = now
         }
     }
