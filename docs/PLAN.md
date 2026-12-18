@@ -1,6 +1,6 @@
 # JuicyBar — plan
 
-Decisions settled in the design interview of 2026-12-18. Vocabulary: [CONTEXT.md](../CONTEXT.md). Why-records: [docs/adr/](adr/).
+Decisions settled in the design interview of 2026-12-18. Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Why-records: [docs/adr/](adr/).
 
 ## Product
 
