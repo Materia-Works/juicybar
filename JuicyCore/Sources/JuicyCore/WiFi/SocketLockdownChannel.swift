@@ -48,7 +48,8 @@ final class SocketLockdownChannel: LockdownChannel, @unchecked Sendable {
 
     func startTLS(using record: PairRecord) async throws {
         let identity = try TLSIdentity.make(from: record)
-        try await Self.run { [self] in try handshake(identity: identity) }
+        let expected = try TLSIdentity.deviceCertificateDER(of: record)
+        try await Self.run { [self] in try handshake(identity: identity, expectedPeer: expected) }
     }
 
     func close() {
@@ -142,14 +143,14 @@ final class SocketLockdownChannel: LockdownChannel, @unchecked Sendable {
 
     // MARK: - TLS (SecureTransport over our callbacks)
 
-    private func handshake(identity: SecIdentity) throws {
+    private func handshake(identity: SecIdentity, expectedPeer: Data) throws {
         guard let ctx = SSLCreateContext(nil, .clientSide, .streamType) else { throw LockdownError.tlsFailed }
         let status = [
             SSLSetIOFuncs(ctx, sslRead, sslWrite),
             SSLSetConnection(ctx, Unmanaged.passUnretained(self).toOpaque()),
             SSLSetCertificate(ctx, [identity] as CFArray),
-            // The device's certificate is self-signed by the pairing; we stop at it and carry on (as
-            // pymobiledevice3 does). What authenticates us to the device is the host key.
+            // The device's certificate is self-signed by the pairing, so there is no chain to validate:
+            // we stop at it and pin it instead (below). What authenticates us to the device is the host key.
             SSLSetSessionOption(ctx, .breakOnServerAuth, true),
         ]
         guard status.allSatisfy({ $0 == errSecSuccess }) else { throw LockdownError.tlsFailed }
@@ -161,6 +162,8 @@ final class SocketLockdownChannel: LockdownChannel, @unchecked Sendable {
                 tls = ctx
                 return
             case errSSLPeerAuthCompleted:
+                // Fail closed: whoever answers must present exactly the certificate in the pair record.
+                guard Self.peerCertificate(of: ctx) == expectedPeer else { throw LockdownError.tlsFailed }
                 continue
             case errSSLWouldBlock:
                 try Self.wait(fd, wantsWrite ? POLLOUT : POLLIN, until: deadline)
@@ -168,6 +171,15 @@ final class SocketLockdownChannel: LockdownChannel, @unchecked Sendable {
                 throw LockdownError.tlsFailed
             }
         }
+    }
+
+    /// DER of the leaf certificate the peer presented, or nil if there is none.
+    private static func peerCertificate(of ctx: SSLContext) -> Data? {
+        var trust: SecTrust?
+        guard SSLCopyPeerTrust(ctx, &trust) == errSecSuccess, let trust,
+              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first
+        else { return nil }
+        return SecCertificateCopyData(leaf) as Data
     }
 
     private func tlsRead(_ ctx: SSLContext, _ buf: UnsafeMutableRawPointer, _ count: Int) throws -> Int {

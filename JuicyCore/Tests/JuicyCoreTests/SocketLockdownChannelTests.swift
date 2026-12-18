@@ -99,4 +99,43 @@ final class SocketLockdownChannelTests: XCTestCase {
         } catch { XCTAssertEqual(error as? LockdownError, .tlsFailed) }
         XCTAssertLessThan(Date().timeIntervalSince(start), 2)
     }
+
+    // MARK: - Device certificate pinning
+
+    private func startSessionServer(presenting identity: SecIdentity) throws -> LoopbackLockdownd {
+        try LoopbackLockdownd(tlsIdentity: identity) { request in
+            request["Request"] as? String == "StartSession"
+                ? ["Request": "StartSession", "SessionID": "S", "EnableSessionSSL": true]
+                : ["Request": "GetValue", "Value": ["BatteryCurrentCapacity": 77]]
+        }
+    }
+
+    /// An impostor answering in the device's place, with a certificate that is not the one in the pair
+    /// record, is refused during the handshake: nothing is read from it (fail closed).
+    func testPeerPresentingADifferentCertificateIsRejected() async throws {
+        let server = try startSessionServer(presenting: try Synthetic.impostorIdentity())
+        let channel = try await SocketLockdownChannel.connect(host: "127.0.0.1", port: server.port, connectTimeout: 2, total: 8)
+        defer { channel.close() }
+        _ = try await channel.exchange(["Request": "StartSession"])
+        do {
+            try await channel.startTLS(using: Synthetic.record())     // record pins Synthetic.certificatePEM
+            XCTFail("expected the impostor to be rejected")
+        } catch { XCTAssertEqual(error as? LockdownError, .tlsFailed) }
+        do {
+            _ = try await channel.exchange(["Request": "GetValue"])
+            XCTFail("a rejected channel must not be usable")
+        } catch { XCTAssertNotNil(error as? LockdownError) }
+    }
+
+    /// The same impostor is accepted when the record pins ITS certificate, so the check compares
+    /// against the record and is not just refusing everything.
+    func testPeerPresentingTheRecordedCertificateIsAccepted() async throws {
+        let server = try startSessionServer(presenting: try Synthetic.impostorIdentity())
+        let channel = try await SocketLockdownChannel.connect(host: "127.0.0.1", port: server.port, connectTimeout: 2, total: 8)
+        defer { channel.close() }
+        _ = try await channel.exchange(["Request": "StartSession"])
+        try await channel.startTLS(using: Synthetic.record(deviceCertificatePEM: Synthetic.otherCertificatePEM))
+        let battery = try await channel.exchange(["Request": "GetValue"])
+        XCTAssertEqual((battery["Value"] as? [String: Any])?["BatteryCurrentCapacity"] as? Int, 77)
+    }
 }

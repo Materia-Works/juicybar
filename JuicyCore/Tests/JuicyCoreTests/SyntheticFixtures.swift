@@ -1,4 +1,5 @@
 import Foundation
+import Security
 @testable import JuicyCore
 
 /// SYNTHETIC fixtures. The certificate and keys below were generated once with `openssl` for these
@@ -117,10 +118,44 @@ PsR6c/ZinOFDX5p7mV8Nc2Mq
 -----END PRIVATE KEY-----
 """
 
+    /// A second, unrelated self-signed certificate (CN juicybar-test-synthetic-other) generated with
+    /// `openssl req -x509` over `otherPrivateKeyPKCS8PEM`. It stands in for an impostor's certificate.
+    static let otherCertificatePEM = """
+-----BEGIN CERTIFICATE-----
+MIIDEjCCAfqgAwIBAgIUJS9w9FUoKNF9PSvgfnFgFeR3dH0wDQYJKoZIhvcNAQEL
+BQAwKDEmMCQGA1UEAwwdanVpY3liYXItdGVzdC1zeW50aGV0aWMtb3RoZXIwIBcN
+MjYxMjE4MTI0MDUwWhgPMjEyNjExMjQxMjQwNTBaMCgxJjAkBgNVBAMMHWp1aWN5
+YmFyLXRlc3Qtc3ludGhldGljLW90aGVyMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A
+MIIBCgKCAQEAtIyJkcZBKX2wOB2WfxVh4hSFmmVO4HPt41DMN1LfLAig2y54D882
+y5hYP0/zgDZ1G4R+zAf3nD94Ch/A7irbT/G6E1MqCeVT1quD8Efq7eOD3cVNIMoL
+E7Rfw4GpO0a+5ytp4djCtCO5cMBcjbCagWTLyR5p36dfZxPwfjM2CbhFCWtKPBYT
+vZ/Fb0EHZ1vv4URklFXFLiTK5gIq4El1E7n3CsEE57jYl/ulzF+JsuI9kRkDp287
+T0nsdBHFmG9VC3oEvNAiW99xj+yiS26Eq+gStZe2CYEtEO0TpMttJQDBp+14wdoj
+saWqQCTq5pdAbH/i8IRSbuwY0k1pgppSIQIDAQABozIwMDAdBgNVHQ4EFgQUqNHB
+qmj0ePT03KvGHdusDe7XzxEwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsF
+AAOCAQEAYuzEqaYcs/rpK0jiDGFUfM0og63Y4T67JLn9I5VRVZg5hODYAWPz+hUc
+IdlySYA9yleORFij7l9bnpygPqDR/doRgXGE3bAB5L/COYQhbe+ccQ3ODYq+JnJn
+fAZqWb/+JHD+IHr9uqtVfaGJ37XZnkPj17WHeE+wF4QjKX5JUmL7zELTQmDtGKjy
+B5qc8CgW+cAoVOAnpLfg2UDMXpyKjBe4zKRENnCp+9cc8sn0ChMy2onF3zWmd3Qs
+MT5P65PjWJOfP8dniL9oIFrP5Zg3/O+s7htdE45TwDmnK6oSiPvym28hbXQ760Lv
+Op+RUYa/XNIvdyPOlmeRZ5Foo3M1/g==
+-----END CERTIFICATE-----
+"""
+
+    /// `deviceCertificatePEM` defaults to the same synthetic certificate the loopback "device" presents.
     static func record(hostID: String = "00000000-TEST-HOST-ID-000000000001",
-                       keyPEM: String = privateKeyPKCS8PEM) -> PairRecord {
+                       keyPEM: String = privateKeyPKCS8PEM,
+                       deviceCertificatePEM: String = certificatePEM) -> PairRecord {
         PairRecord(hostID: hostID, systemBUID: "00000000-TEST-SYSTEM-BUID-000000000001",
-                   hostCertificatePEM: Data(certificatePEM.utf8), hostPrivateKeyPEM: Data(keyPEM.utf8))
+                   hostCertificatePEM: Data(certificatePEM.utf8), hostPrivateKeyPEM: Data(keyPEM.utf8),
+                   deviceCertificatePEM: Data(deviceCertificatePEM.utf8))
+    }
+
+    /// The TLS identity of an impostor: the unrelated certificate with its own key.
+    static func impostorIdentity() throws -> SecIdentity {
+        try TLSIdentity.make(from: PairRecord(
+            hostID: "h", systemBUID: "b", hostCertificatePEM: Data(otherCertificatePEM.utf8),
+            hostPrivateKeyPEM: Data(otherPrivateKeyPKCS8PEM.utf8), deviceCertificatePEM: Data(otherCertificatePEM.utf8)))
     }
 
     /// What usbmuxd would return for a UDID, as plist bytes.
@@ -128,7 +163,7 @@ PsR6c/ZinOFDX5p7mV8Nc2Mq
         let dict: [String: Any] = [
             "HostID": hostID, "SystemBUID": "00000000-TEST-SYSTEM-BUID-000000000001",
             "HostCertificate": Data(certificatePEM.utf8), "HostPrivateKey": Data(privateKeyPKCS8PEM.utf8),
-            "RootCertificate": Data(certificatePEM.utf8), "EscrowBag": Data([1, 2, 3]),
+            "DeviceCertificate": Data(certificatePEM.utf8), "RootCertificate": Data(certificatePEM.utf8), "EscrowBag": Data([1, 2, 3]),
             "WiFiMACAddress": "00:00:00:00:00:01",
         ]
         return try PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)

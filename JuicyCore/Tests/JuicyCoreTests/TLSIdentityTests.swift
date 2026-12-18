@@ -15,7 +15,7 @@ final class TLSIdentityTests: XCTestCase {
 
     func testGarbageIsRejected() {
         let junk = PairRecord(hostID: "h", systemBUID: "b", hostCertificatePEM: Data("nope".utf8),
-                              hostPrivateKeyPEM: Data("nope".utf8))
+                              hostPrivateKeyPEM: Data("nope".utf8), deviceCertificatePEM: Data("nope".utf8))
         XCTAssertThrowsError(try TLSIdentity.make(from: junk))
         XCTAssertThrowsError(try TLSIdentity.unwrapPKCS8(Data([0x30, 0x03, 0x02, 0x01])))
     }

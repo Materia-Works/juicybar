@@ -22,6 +22,14 @@ enum TLSIdentity {
         return identity
     }
 
+    /// DER of the certificate the paired device must present, from the pair record.
+    static func deviceCertificateDER(of record: PairRecord) throws -> Data {
+        guard let der = pemBlocks(record.deviceCertificatePEM).first(where: { $0.label == "CERTIFICATE" })?.der,
+              SecCertificateCreateWithData(nil, der as CFData) != nil
+        else { throw LockdownError.malformedPairRecord }
+        return der
+    }
+
     /// DER payloads of the PEM blocks in `data`, with their labels ("CERTIFICATE", "PRIVATE KEY", ...).
     static func pemBlocks(_ data: Data) -> [(label: String, der: Data)] {
         guard let text = String(data: data, encoding: .utf8) else { return [] }
