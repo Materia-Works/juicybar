@@ -19,6 +19,7 @@ public struct PanelRow: Sendable, Equatable, Identifiable {
     public var level: Int
     public var band: ColourBand
     public var isCharging: Bool
+    public var symbol: String?
 }
 
 public struct PanelGroup: Sendable, Equatable, Identifiable {

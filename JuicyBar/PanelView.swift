@@ -106,7 +106,7 @@ private struct DeviceRow: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.tile)
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(theme.tileLine, lineWidth: 0.5)
-                Image(systemName: "laptopcomputer").font(.system(size: 15)).foregroundStyle(theme.text)
+                Image(systemName: row.symbol ?? "laptopcomputer").font(.system(size: 15)).foregroundStyle(theme.text)
             }
             .frame(width: 32, height: 32)
 

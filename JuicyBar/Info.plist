@@ -27,5 +27,7 @@
 	<string>1</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>JuicyBar reads the name of your Bluetooth accessories to show their battery level.</string>
 </dict>
 </plist>

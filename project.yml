@@ -15,11 +15,13 @@ targets:
       - path: JuicyBar
     dependencies:
       - package: JuicyCore
+      - sdk: IOBluetooth.framework
     info:
       path: JuicyBar/Info.plist
       properties:
         CFBundleDisplayName: JuicyBar
         LSUIElement: true
+        NSBluetoothAlwaysUsageDescription: JuicyBar reads the name of your Bluetooth accessories to show their battery level.
         CFBundleDevelopmentRegion: it
         CFBundleLocalizations: [it, en]
     settings:
