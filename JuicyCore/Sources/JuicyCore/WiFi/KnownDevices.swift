@@ -9,6 +9,11 @@ public protocol KnownDeviceListing: Sendable {
     func knownUDIDs() async -> Set<String>
 }
 
+/// Adds a UDID to the list (a device just authorized by the Add-device wizard).
+public protocol KnownDeviceRegistering: Sendable {
+    func register(udid: String)
+}
+
 /// Keeps the UDID list between launches. Production: UserDefaults (UDIDs only).
 public protocol UDIDStore: Sendable {
     func load() -> Set<String>
@@ -25,8 +30,10 @@ public struct UserDefaultsUDIDStore: UDIDStore, @unchecked Sendable {
 
 /// Union of: what we saw before (store), what usbmuxd lists now, and what Finder's Wi-Fi sync agent
 /// remembers. New finds are stored. Each source is best effort; a failing one adds nothing.
-public final class KnownDevices: KnownDeviceListing, @unchecked Sendable {
+public final class KnownDevices: KnownDeviceListing, KnownDeviceRegistering, @unchecked Sendable {
     private let store: UDIDStore
+    /// Guards load-merge-save, so a registration is never lost to a concurrent sweep.
+    private let lock = NSLock()
     private let listed: @Sendable () async -> [String]
     private let finder: @Sendable () -> [String]
 
@@ -37,16 +44,30 @@ public final class KnownDevices: KnownDeviceListing, @unchecked Sendable {
         self.finder = finder
     }
 
-    public static func makeDefault() -> KnownDevices {
+    /// The one list the whole app shares, so the wizard's registrations and the Wi-Fi sweeps see the same store.
+    public static let shared: KnownDevices = {
         let usbmuxd = UsbmuxdPairRecords()
         return KnownDevices(store: UserDefaultsUDIDStore(), listed: { (try? await usbmuxd.listedUDIDs()) ?? [] })
-    }
+    }()
+
+    public static func makeDefault() -> KnownDevices { shared }
 
     public func knownUDIDs() async -> Set<String> {
-        let stored = store.load()
-        let all = stored.union(await listed()).union(finder()).filter(Self.looksLikeUDID)
-        if all != stored { store.save(all) }
-        return all
+        let found = Set(await listed()).union(finder())
+        return lock.withLock {
+            let stored = store.load()
+            let all = stored.union(found).filter(Self.looksLikeUDID)
+            if all != stored { store.save(all) }
+            return all
+        }
+    }
+
+    public func register(udid: String) {
+        guard Self.looksLikeUDID(udid) else { return }
+        lock.withLock {
+            let stored = store.load()
+            if !stored.contains(udid) { store.save(stored.union([udid])) }
+        }
     }
 
     /// 25-char "XXXXXXXX-XXXXXXXXXXXXXXXX" (A12 and later) or 40 hex digits (older); also keeps junk

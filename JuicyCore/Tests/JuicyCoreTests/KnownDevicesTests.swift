@@ -45,4 +45,32 @@ final class KnownDevicesTests: XCTestCase {
         XCTAssertTrue(KnownDevices.looksLikeUDID(String(repeating: "ab", count: 20)))
         XCTAssertTrue(KnownDevices.looksLikeUDID(a))
     }
+
+    func testRegisteredDeviceIsKnownEvenWhenNothingElseListsIt() async {
+        let store = MemoryStore()
+        let known = KnownDevices(store: store, listed: { [] }, finder: { [] })
+        known.register(udid: a)
+        XCTAssertEqual(store.saved, [a])
+        let all = await known.knownUDIDs()
+        XCTAssertEqual(all, [a], "a later sweep keeps what the wizard registered")
+    }
+
+    func testRegisterRejectsJunk() {
+        let store = MemoryStore()
+        KnownDevices(store: store, listed: { [] }, finder: { [] }).register(udid: "../etc/passwd")
+        XCTAssertTrue(store.saved.isEmpty)
+    }
+
+    /// A sweep that read the store before a registration must not write it back without that registration.
+    func testRegistrationDuringASweepIsNotLost() async {
+        let store = MemoryStore([b])
+        let gate = DispatchSemaphore(value: 0)
+        let known = KnownDevices(store: store, listed: { [c] in gate.wait(); return [c] }, finder: { [] })
+        let sweep = Task.detached { await known.knownUDIDs() }
+        try? await Task.sleep(nanoseconds: 50_000_000)      // the sweep is now inside its usbmuxd call
+        known.register(udid: a)
+        gate.signal()
+        _ = await sweep.value
+        XCTAssertEqual(store.saved, [a, b, c])
+    }
 }

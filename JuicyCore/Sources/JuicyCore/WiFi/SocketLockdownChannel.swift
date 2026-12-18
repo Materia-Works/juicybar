@@ -38,6 +38,13 @@ final class SocketLockdownChannel: LockdownChannel, @unchecked Sendable {
         }
     }
 
+    /// Wraps a socket that is already connected to a device's lockdownd (a usbmuxd tunnel). Takes ownership
+    /// of `fd`; `total` bounds the whole conversation from now.
+    static func adopt(fd: Int32, total: TimeInterval) -> SocketLockdownChannel {
+        _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+        return SocketLockdownChannel(fd: fd, deadline: DispatchTime.now() + total)
+    }
+
     func exchange(_ request: [String: Any]) async throws -> [String: Any] {
         try await Self.run { [self] in
             try write(try LockdownFraming.encode(request))
