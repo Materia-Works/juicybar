@@ -9,12 +9,14 @@ final class LoopbackLockdownd: @unchecked Sendable {
     private(set) var clientPresentedCertificate: Bool?
     private var listener: Int32
     private let silent, dropAfterRequest: Bool
+    private let rawReply: Data?
     private let identity: SecIdentity?
     private let handler: @Sendable ([String: Any]) -> [String: Any]
 
-    init(silent: Bool = false, dropAfterRequest: Bool = false, tlsIdentity: SecIdentity? = nil,
+    /// `rawReply`: hostile peer, answers the first request with these bytes instead of a frame.
+    init(silent: Bool = false, dropAfterRequest: Bool = false, rawReply: Data? = nil, tlsIdentity: SecIdentity? = nil,
          handler: @escaping @Sendable ([String: Any]) -> [String: Any]) throws {
-        self.silent = silent; self.dropAfterRequest = dropAfterRequest
+        self.silent = silent; self.dropAfterRequest = dropAfterRequest; self.rawReply = rawReply
         self.identity = tlsIdentity; self.handler = handler
         listener = socket(AF_INET, SOCK_STREAM, 0)
         var addr = sockaddr_in()
@@ -47,6 +49,7 @@ final class LoopbackLockdownd: @unchecked Sendable {
             guard let request = readFrame(fd, ctx) else { return }
             if dropAfterRequest { return }
             if silent { Thread.sleep(forTimeInterval: 3); return }
+            if let rawReply { _ = writeAll(fd, ctx, rawReply); Thread.sleep(forTimeInterval: 3); return }
             let reply = handler(request)
             guard let frame = try? LockdownFraming.encode(reply), writeAll(fd, ctx, frame) else { return }
             if reply["EnableSessionSSL"] as? Bool == true, let identity {
