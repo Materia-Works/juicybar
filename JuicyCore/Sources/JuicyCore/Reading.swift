@@ -47,6 +47,16 @@ public struct Reading: Sendable, Equatable {
 /// Anything that can produce Letture. The Mac battery is one; later tickets add more.
 public protocol BatterySource: Sendable {
     func readings(at now: Date) async -> [Reading]
+    /// Incremental form: calls `emit` with Letture as soon as they are available (possibly several
+    /// times, possibly concurrently) and returns when the sweep is over. The default emits the batch
+    /// result once, so a source that is fast or all-or-nothing implements only `readings(at:)`.
+    func readings(at now: Date, emit: @escaping @Sendable ([Reading]) async -> Void) async
+}
+
+public extension BatterySource {
+    func readings(at now: Date, emit: @escaping @Sendable ([Reading]) async -> Void) async {
+        await emit(await readings(at: now))
+    }
 }
 
 /// Injectable time, so tests control "now".

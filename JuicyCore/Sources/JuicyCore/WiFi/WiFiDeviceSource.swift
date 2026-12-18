@@ -55,10 +55,18 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
     }
 
     public func readings(at now: Date) async -> [Reading] {
-        let credentials = await loadCredentials()
-        guard !credentials.isEmpty else { return [] }
+        let collected = Collected()
+        await readings(at: now) { collected.add($0) }
+        return collected.all
+    }
 
-        // 1. Announced devices: the advert's authTag says which of our records it accepts.
+    /// Emits each device as soon as its own reading completes, announced and direct alike, so a device
+    /// that answers is never held back by one that is still timing out.
+    public func readings(at now: Date, emit: @escaping @Sendable ([Reading]) async -> Void) async {
+        let credentials = await loadCredentials()
+        guard !credentials.isEmpty else { return }
+
+        // Announced devices: the advert's authTag says which of our records it accepts.
         let announcements = await browser.browse(for: timings.browse)
         var jobs: [(udid: String, record: PairRecord, announcement: MobdevAnnouncement)] = []
         for a in announcements {
@@ -66,25 +74,33 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
                 jobs.append((udid, record, a))
             }
         }
-        let announcedUDIDs = Set(jobs.map(\.udid))
-        var found: [String: DeviceBattery] = [:]
-        let announced = await concurrently(jobs) { [self] job in
-            (job.udid, await read(udid: job.udid, job.announcement.addresses, record: job.record, timings.read, connect: 3))
-        }
-        for (udid, battery) in announced { if let battery { found[udid] = battery } }
-
-        // 2. Known devices whose authTag was not seen in the browse: one direct attempt at the last
+        // Known devices whose authTag was not seen in the browse: one direct attempt at the last
         // address. A device that announced and then failed already had its attempt(s); no second try.
+        let announcedUDIDs = Set(jobs.map(\.udid))
         let silent = lock.withLock { lastAddress.filter { !announcedUDIDs.contains($0.key) && credentials[$0.key] != nil } }
-        let direct = await concurrently(Array(silent)) { [self] udid, host in
-            (udid, await read(udid: udid, [host], record: credentials[udid]!, timings.directRead, connect: timings.directConnect))
-        }
-        for (udid, battery) in direct { if let battery { found[udid] = battery } }
 
-        return found.map { udid, b in
-            Reading(sourceID: "device.\(udid)", kind: .device, name: b.name, level: b.level,
-                    isCharging: b.isCharging, symbol: Self.symbol(for: b.deviceClass), timestamp: now)
+        // All reads run concurrently and each emits on completion.
+        await withTaskGroup(of: Void.self) { group in
+            for job in jobs {
+                group.addTask { [self] in
+                    let battery = await read(udid: job.udid, job.announcement.addresses, record: job.record, timings.read, connect: 3)
+                    await emitReading(battery, udid: job.udid, at: now, emit)
+                }
+            }
+            for (udid, host) in silent {
+                group.addTask { [self] in
+                    let battery = await read(udid: udid, [host], record: credentials[udid]!, timings.directRead, connect: timings.directConnect)
+                    await emitReading(battery, udid: udid, at: now, emit)
+                }
+            }
         }
+    }
+
+    private func emitReading(_ battery: DeviceBattery?, udid: String, at now: Date,
+                             _ emit: @escaping @Sendable ([Reading]) async -> Void) async {
+        guard let b = battery else { return }
+        await emit([Reading(sourceID: "device.\(udid)", kind: .device, name: b.name, level: b.level,
+                            isCharging: b.isCharging, symbol: Self.symbol(for: b.deviceClass), timestamp: now)])
     }
 
     private func loadCredentials() async -> [String: PairRecord] {
@@ -116,21 +132,15 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
     }
 }
 
+/// Readings gathered by the batch entry point; a device read twice (two adverts) keeps the last one.
+private final class Collected: @unchecked Sendable {
+    private let lock = NSLock()
+    private var byID: [String: Reading] = [:]
+    func add(_ readings: [Reading]) { lock.withLock { for r in readings { byID[r.sourceID] = r } } }
+    var all: [Reading] { lock.withLock { Array(byID.values) } }
+}
+
 // MARK: - Concurrency helpers
-
-private func concurrently<I: Sendable, O: Sendable>(_ inputs: [I], _ work: @escaping @Sendable (I) async -> O) async -> [O] {
-    await withTaskGroup(of: O.self) { group in
-        for input in inputs { group.addTask { await work(input) } }
-        var out: [O] = []
-        for await o in group { out.append(o) }
-        return out
-    }
-}
-
-private func concurrently<K: Sendable, V: Sendable, O: Sendable>(_ inputs: [(key: K, value: V)],
-                                                                 _ work: @escaping @Sendable (K, V) async -> O) async -> [O] {
-    await concurrently(inputs.map { ($0.key, $0.value) }) { await work($0.0, $0.1) }
-}
 
 /// Runs `operation`, giving up with `.timeout` after `seconds`. The operation must honour cancellation.
 func withDeadline<T: Sendable>(_ seconds: TimeInterval,

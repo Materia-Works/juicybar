@@ -170,24 +170,6 @@ private final class GatedSource: BatterySource, @unchecked Sendable {
     }
 }
 
-/// Reads published states in order. The 10 s bound only turns a broken implementation (a source that
-/// is never published) into a failure instead of a hang; a passing run never waits on it.
-private final class Updates: @unchecked Sendable {
-    private var iterator: AsyncStream<PanelState>.Iterator
-    init(_ stream: AsyncStream<PanelState>) { iterator = stream.makeAsyncIterator() }
-    func next() async -> PanelState? {
-        var it = iterator
-        let value = await withTaskGroup(of: PanelState?.self) { group in
-            group.addTask { await it.next() }
-            group.addTask { try? await Task.sleep(nanoseconds: 10_000_000_000); return nil }
-            defer { group.cancelAll() }
-            return await group.next()!
-        }
-        iterator = it
-        return value
-    }
-}
-
 extension BatteryModelTests {
     private func reading(_ id: String, _ kind: SourceKind, _ name: String, _ level: Int) -> Reading {
         Reading(sourceID: id, kind: kind, name: name, level: level, isCharging: false, timestamp: t0)
@@ -204,7 +186,7 @@ extension BatteryModelTests {
         let slow = GatedSource([reading("device.x", .device, "iPad", 55)])
         let model = BatteryModel(sources: [slow, fast], clock: FakeClock(now: t0))   // slow listed first
         let (stream, onUpdate) = updates(model)
-        let seen = Updates(stream)
+        let seen = StreamReader(stream)
 
         let refreshing = Task { await model.refresh(onUpdate: onUpdate) }
         let first = await seen.next()                       // arrives while the slow source is still gated
@@ -222,7 +204,7 @@ extension BatteryModelTests {
         let b = GatedSource([reading("b", .device, "B", 20)])
         let model = BatteryModel(sources: [a, b], clock: FakeClock(now: t0))
         let (stream, onUpdate) = updates(model)
-        let seen = Updates(stream)
+        let seen = StreamReader(stream)
 
         let refreshing = Task { await model.refresh(onUpdate: onUpdate) }
         b.release()                                         // the later source answers first
@@ -245,13 +227,58 @@ extension BatteryModelTests {
 
         keyboard.items = []
         let (stream, onUpdate) = updates(model)
-        let seen = Updates(stream)
+        let seen = StreamReader(stream)
         let refreshing = Task { await model.refresh(onUpdate: onUpdate) }
         pods.release()                                      // AirPods lands first ...
         _ = await seen.next()
         keyboard.release()                                  // ... then the keyboard source reports nothing
-        let last = await seen.next()
+        _ = await seen.next()                               // the keyboard source's (empty) emission
+        await refreshing.value                              // its sweep ends here and removes the keyboard
+        XCTAssertEqual(model.panelState.groups.first { $0.kind == .accessories }?.rows.map(\.displayName), ["AirPods"])
+    }
+}
+
+/// A source that emits one batch per `release()`; the sweep ends after the last batch. `batches` can be
+/// changed between sweeps.
+private final class SteppedSource: BatterySource, @unchecked Sendable {
+    var batches: [[Reading]]
+    private let gate: AsyncStream<Void>
+    private let open: AsyncStream<Void>.Continuation
+    init(_ batches: [[Reading]]) {
+        self.batches = batches
+        (gate, open) = AsyncStream<Void>.makeStream()
+    }
+    func release() { open.yield() }
+    func readings(at now: Date) async -> [Reading] { batches.flatMap { $0 } }
+    func readings(at now: Date, emit: @escaping @Sendable ([Reading]) async -> Void) async {
+        var steps = gate.makeAsyncIterator()
+        for batch in batches {
+            await steps.next()
+            await emit(batch)
+        }
+    }
+}
+
+extension BatteryModelTests {
+    /// Mid-sweep, a row from the previous sweep that has not been re-emitted yet stays; it goes only
+    /// when its source's sweep ends without it.
+    func testAccessoryNotYetReEmittedIsKeptUntilTheSweepEnds() async {
+        let kb = reading("kb", .accessory, "Keyboard", 60), mouse = reading("mouse", .accessory, "Mouse", 70)
+        let source = SteppedSource([[kb, mouse]])
+        let model = BatteryModel(sources: [source], clock: FakeClock(now: t0))
+        source.release()
+        await model.refresh()
+        XCTAssertEqual(model.panelState.groups.first?.rows.map(\.displayName), ["Keyboard", "Mouse"])
+
+        source.batches = [[kb]]                             // this sweep reports only the keyboard
+        let (stream, onUpdate) = updates(model)
+        let seen = StreamReader(stream)
+        let refreshing = Task { await model.refresh(onUpdate: onUpdate) }
+        source.release()
+        let midSweep = await seen.next()
+        XCTAssertEqual(midSweep?.groups.first?.rows.map(\.displayName), ["Keyboard", "Mouse"],
+                       "the mouse is not evicted merely because it was not emitted yet")
         await refreshing.value
-        XCTAssertEqual(last?.groups.first { $0.kind == .accessories }?.rows.map(\.displayName), ["AirPods"])
+        XCTAssertEqual(model.panelState.groups.first?.rows.map(\.displayName), ["Keyboard"], "gone once the sweep ended without it")
     }
 }
