@@ -72,7 +72,7 @@ enum LockdownReader {
                              level: level, isCharging: charging)
     }
 
-    private static func ask(_ channel: LockdownChannel, _ request: String,
+    static func ask(_ channel: LockdownChannel, _ request: String,
                             _ extra: [String: Any] = [:]) async throws -> [String: Any] {
         var message: [String: Any] = ["Label": label, "Request": request]
         message.merge(extra) { $1 }

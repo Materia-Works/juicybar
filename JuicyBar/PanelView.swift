@@ -6,6 +6,7 @@ final class PanelViewModel: ObservableObject {
     @Published var state: PanelState = .empty
     var onRefresh: () -> Void = {}
     var onSettings: () -> Void = {}
+    var onAddDevice: () -> Void = {}
     var onQuit: () -> Void = {}
 }
 
@@ -57,6 +58,7 @@ struct PanelView: View {
                 .font(.system(size: 11.5)).foregroundStyle(theme.text2)
                 Spacer()
                 IconButton(symbol: "arrow.clockwise", label: "footer.refresh", theme: theme, action: model.onRefresh)
+                IconButton(symbol: "plus", label: "footer.addDevice", theme: theme, action: model.onAddDevice)
                 IconButton(symbol: "gearshape", label: "footer.settings", theme: theme, action: model.onSettings)
                 IconButton(symbol: "power", label: "footer.quit", theme: theme, action: model.onQuit)
             }

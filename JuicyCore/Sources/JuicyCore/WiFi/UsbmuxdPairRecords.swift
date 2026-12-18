@@ -63,9 +63,16 @@ public struct UsbmuxdPairRecords: PairRecordProviding {
     // MARK: - Socket
 
     private static func roundTrip(path: String, message: [String: Any]) throws -> [String: Any] {
+        let fd = try openSocket(path: path)
+        defer { Darwin.close(fd) }
+        try send(message, on: fd)
+        return try readReply(on: fd)
+    }
+
+    /// A connected, blocking-with-timeout socket to usbmuxd. The caller closes it (or hands it on).
+    static func openSocket(path: String) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw LockdownError.unreachable }
-        defer { Darwin.close(fd) }
         var tv = timeval(tv_sec: 3, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
@@ -75,26 +82,31 @@ public struct UsbmuxdPairRecords: PairRecordProviding {
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(path.utf8CString)
-        guard bytes.count <= MemoryLayout.size(ofValue: addr.sun_path) else { throw LockdownError.unreachable }
+        guard bytes.count <= MemoryLayout.size(ofValue: addr.sun_path) else { Darwin.close(fd); throw LockdownError.unreachable }
         withUnsafeMutableBytes(of: &addr.sun_path) { $0.copyBytes(from: bytes.map { UInt8(bitPattern: $0) }) }
         let ok = withUnsafePointer(to: &addr) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
                 Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
             }
         }
-        guard ok == 0 else { throw LockdownError.unreachable }
+        guard ok == 0 else { Darwin.close(fd); throw LockdownError.unreachable }
+        return fd
+    }
 
+    static func send(_ message: [String: Any], on fd: Int32) throws {
         let request = try encodeRequest(message)
         guard request.withUnsafeBytes({ Darwin.send(fd, $0.baseAddress, request.count, 0) }) == request.count
         else { throw LockdownError.connectionLost }
+    }
 
+    static func readReply(on fd: Int32) throws -> [String: Any] {
         let header = try recvExactly(fd, 16)
         let total = header.prefix(4).reversed().reduce(0) { ($0 << 8) | Int($1) }
         guard total >= 16, total <= LockdownFraming.maxFrame else { throw LockdownError.malformedReply("usbmuxd length") }
         return try decodeReply(body: try recvExactly(fd, total - 16))
     }
 
-    private static func recvExactly(_ fd: Int32, _ count: Int) throws -> Data {
+    static func recvExactly(_ fd: Int32, _ count: Int) throws -> Data {
         var out = Data(count: count)
         var got = 0
         while got < count {

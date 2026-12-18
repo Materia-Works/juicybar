@@ -28,11 +28,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let launchAtLogin = LaunchAtLogin()
     private lazy var settingsWindow = SettingsWindowController(settings: settings, launchAtLogin: launchAtLogin)
     private var timer: Timer?
+    private let addDevice = AddDeviceCoordinator()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         viewModel.onRefresh = { [weak self] in self?.refresh() }
         viewModel.onSettings = { [weak self] in self?.panel.close(); self?.settingsWindow.show() }
         viewModel.onQuit = { NSApp.terminate(nil) }
+        viewModel.onAddDevice = { [weak self] in self?.addDevice.show() }
+        addDevice.startWatching()
         panel = PanelController(viewModel: viewModel)
         launchAtLogin.applyDefaultOnce(settings.consumeFirstLaunch())
 
