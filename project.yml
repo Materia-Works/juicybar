@@ -1,0 +1,42 @@
+name: JuicyBar
+options:
+  bundleIdPrefix: com.vahn84
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: it
+packages:
+  JuicyCore:
+    path: JuicyCore
+targets:
+  JuicyBar:
+    type: application
+    platform: macOS
+    sources:
+      - path: JuicyBar
+    dependencies:
+      - package: JuicyCore
+    info:
+      path: JuicyBar/Info.plist
+      properties:
+        CFBundleDisplayName: JuicyBar
+        LSUIElement: true
+        CFBundleDevelopmentRegion: it
+        CFBundleLocalizations: [it, en]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar
+        PRODUCT_NAME: JuicyBar
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: NO
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  JuicyBar:
+    build:
+      targets:
+        JuicyBar: all
+    run:
+      config: Debug

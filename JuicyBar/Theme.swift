@@ -1,0 +1,39 @@
+import SwiftUI
+import JuicyCore
+
+/// Visual tokens from docs/mockup/index.html (light/dark variables).
+struct Theme {
+    let dark: Bool
+
+    init(_ scheme: ColorScheme) { dark = scheme == .dark }
+
+    private func c(_ hex: UInt32, _ a: Double = 1) -> Color {
+        Color(.sRGB, red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255,
+              blue: Double(hex & 255) / 255, opacity: a)
+    }
+
+    var text: Color { dark ? c(0xf5f5f7) : c(0x1d1d1f) }
+    var text2: Color { dark ? c(0xa1a1a6) : c(0x6e6e73) }
+    var sep: Color { dark ? .white.opacity(0.09) : .black.opacity(0.08) }
+    var fill2: Color { dark ? .white.opacity(0.12) : .black.opacity(0.07) }
+    var hover: Color { dark ? .white.opacity(0.06) : .black.opacity(0.05) }
+    var tile: Color { dark ? .white.opacity(0.07) : .white.opacity(0.55) }
+    var tileLine: Color { dark ? .white.opacity(0.13) : .black.opacity(0.06) }
+    var glassLine: Color { dark ? .white.opacity(0.16) : .white.opacity(0.7) }
+    var glassTint: LinearGradient {
+        let (a, b) = dark ? (c(0x4f5cd6, 0.30), c(0x1a738c, 0.14))
+                          : (c(0x6b5bff, 0.16), c(0x1a738c, 0.06))
+        return LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    func band(_ band: ColourBand) -> Color {
+        switch (band, dark) {
+        case (.ok, false): return c(0x12b386)
+        case (.warn, false): return c(0xe9a23b)
+        case (.bad, false): return c(0xec5a72)
+        case (.ok, true): return c(0x3ddcaa)
+        case (.warn, true): return c(0xffbf5e)
+        case (.bad, true): return c(0xff7b90)
+        }
+    }
+}
