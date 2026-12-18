@@ -66,14 +66,16 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
                 jobs.append((udid, record, a))
             }
         }
+        let announcedUDIDs = Set(jobs.map(\.udid))
         var found: [String: DeviceBattery] = [:]
         let announced = await concurrently(jobs) { [self] job in
             (job.udid, await read(udid: job.udid, job.announcement.addresses, record: job.record, timings.read, connect: 3))
         }
         for (udid, battery) in announced { if let battery { found[udid] = battery } }
 
-        // 2. Known devices that did not announce themselves: one direct attempt at the last address.
-        let silent = lock.withLock { lastAddress.filter { found[$0.key] == nil && credentials[$0.key] != nil } }
+        // 2. Known devices whose authTag was not seen in the browse: one direct attempt at the last
+        // address. A device that announced and then failed already had its attempt(s); no second try.
+        let silent = lock.withLock { lastAddress.filter { !announcedUDIDs.contains($0.key) && credentials[$0.key] != nil } }
         let direct = await concurrently(Array(silent)) { [self] udid, host in
             (udid, await read(udid: udid, [host], record: credentials[udid]!, timings.directRead, connect: timings.directConnect))
         }

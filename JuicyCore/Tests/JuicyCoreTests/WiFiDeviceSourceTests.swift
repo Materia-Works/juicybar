@@ -35,7 +35,7 @@ private final class FakeNetwork: LockdownConnecting, MobdevBrowsing, @unchecked 
     var phones: [String: FakePhone] = [:]            // host -> phone
     var hanging: Set<String> = []                    // hosts that never answer
     var announcements: [MobdevAnnouncement] = []
-    private(set) var connectedHosts: [String] = []
+    var connectedHosts: [String] = []
 
     func browse(for seconds: TimeInterval) async -> [MobdevAnnouncement] { lock.withLock { announcements } }
 
@@ -155,6 +155,24 @@ final class WiFiDeviceSourceTests: XCTestCase {
         let byID = Dictionary(uniqueKeysWithValues: readings.map { ($0.sourceID, $0) })
         XCTAssertEqual(byID["device.UDID-PHONE"]?.level, 59, "read via its remembered address")
         XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.5" }.count, 2, "first sweep + exactly one direct attempt")
+    }
+
+    /// The direct attempt is for devices that did not announce. An announced device that fails is not
+    /// tried again; a silent one still is, in the same sweep.
+    func testAnnouncedDeviceThatFailsIsNotRetriedButSilentOneIs() async {
+        let net = standardNetwork()
+        let source = makeSource(net)
+        _ = await source.readings(at: t0)                   // learns both addresses
+        net.connectedHosts.removeAll()
+
+        // Phone announces but its session fails now; the iPad went quiet but is still reachable.
+        net.announcements = [announcement("a", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-OTHER", name: "Test Phone", level: 1)
+        let readings = await source.readings(at: t0)
+
+        XCTAssertEqual(readings.map(\.sourceID), ["device.UDID-PAD"], "silent iPad read at its remembered address")
+        XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.5" }.count, 1, "announced phone: one attempt, no direct retry")
+        XCTAssertEqual(net.connectedHosts.filter { $0 == "10.0.0.6" }.count, 1, "silent iPad: exactly one direct attempt")
     }
 
     func testSilentDeviceThatStillDoesNotAnswerIsJustMissing() async {
