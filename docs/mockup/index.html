@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>JuicyBar — mockup v1</title>
+<style>
+/* ───────── Tokens: Bifrost palette + UsageBar glass ───────── */
+:root{
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --round: "SF Pro Rounded", ui-rounded, -apple-system, sans-serif;
+}
+.light{
+  --text:#1d1d1f; --text2:#6e6e73; --text3:#a1a1a6;
+  --sep:rgba(0,0,0,.08); --fill:rgba(0,0,0,.045); --fill2:rgba(0,0,0,.07); --hover:rgba(0,0,0,.05);
+  --ok:#12b386; --warn:#e9a23b; --bad:#ec5a72;
+  --acc:#6b5bff; --accg:linear-gradient(135deg,#8a63ff 0%,#6b5bff 45%,#4f7dff 100%);
+  --glass:rgba(250,250,255,.58);
+  --glasstint:linear-gradient(135deg,rgba(107,91,255,.16),rgba(26,115,140,.06));
+  --glassline:rgba(255,255,255,.7); --glassring:rgba(0,0,0,.10);
+  --tile:rgba(255,255,255,.55); --tileline:rgba(0,0,0,.06);
+  --menubar:rgba(255,255,255,.38); --mbtext:#1d1d1f;
+  --stage: radial-gradient(1100px 500px at 8% 0%, #c9b6ff 0%, transparent 60%),
+           radial-gradient(900px 500px at 92% 15%, #9fd4ff 0%, transparent 55%),
+           radial-gradient(900px 600px at 50% 125%, #ffc8a8 0%, transparent 60%), #d9d3ea;
+  --shadow:0 22px 60px rgba(40,20,80,.30);
+  color:var(--text);
+}
+.dark{
+  --text:#f5f5f7; --text2:#a1a1a6; --text3:#6e6e73;
+  --sep:rgba(255,255,255,.09); --fill:rgba(255,255,255,.07); --fill2:rgba(255,255,255,.12); --hover:rgba(255,255,255,.06);
+  --ok:#3ddcaa; --warn:#ffbf5e; --bad:#ff7b90;
+  --acc:#8f82ff; --accg:linear-gradient(135deg,#9d7bff 0%,#7f6cff 45%,#5f8cff 100%);
+  --glass:rgba(28,28,34,.62);
+  --glasstint:linear-gradient(135deg,rgba(79,92,214,.30),rgba(26,115,140,.14));
+  --glassline:rgba(255,255,255,.16); --glassring:rgba(0,0,0,.5);
+  --tile:rgba(255,255,255,.07); --tileline:rgba(255,255,255,.13);
+  --menubar:rgba(20,20,28,.45); --mbtext:#f5f5f7;
+  --stage: radial-gradient(1100px 500px at 8% 0%, #3b2a6e 0%, transparent 60%),
+           radial-gradient(900px 500px at 92% 15%, #173f66 0%, transparent 55%),
+           radial-gradient(900px 600px at 50% 125%, #5a2c22 0%, transparent 60%), #1b1828;
+  --shadow:0 22px 60px rgba(0,0,0,.6);
+  color:var(--text);
+}
+/* accent overrides (personalizzazione) */
+.acc-citrus{--acc:#f08a24; --accg:linear-gradient(135deg,#ffb347,#f08a24 50%,#ec5a3c)}
+.acc-lime{--acc:#12a37a; --accg:linear-gradient(135deg,#5ee7a0,#12b386 50%,#0e8f9f)}
+.acc-berry{--acc:#d6408f; --accg:linear-gradient(135deg,#ff7eb3,#d6408f 50%,#9b4dff)}
+
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:13px;-webkit-font-smoothing:antialiased;background:#e9e7ef;color:#1d1d1f}
+.page{max-width:1560px;margin:0 auto;padding:44px 40px 120px}
+header.top h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+header.top p{margin:0;color:#6e6e73;font-size:15px;max-width:980px;line-height:1.5}
+.section{margin-top:54px}
+.section > h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.section > .lead{color:#6e6e73;font-size:14px;margin:0 0 20px;max-width:1000px;line-height:1.5}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.note{max-width:300px;font-size:13.5px;line-height:1.55;color:#3a3a3c}
+.note h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6e6e73}
+.note ul{margin:6px 0 0;padding-left:18px} .note li{margin:3px 0}
+.cap{font-size:12px;color:#6e6e73;margin:10px 4px 0;font-weight:500}
+
+.stage{position:relative;border-radius:22px;padding:0 26px 30px;overflow:hidden;background:var(--stage)}
+.menubar{height:28px;margin:0 -26px 10px;padding:0 14px;display:flex;align-items:center;justify-content:flex-end;gap:16px;
+  background:var(--menubar);backdrop-filter:blur(20px);font-size:13px;color:var(--mbtext)}
+.menubar .mi{opacity:.8}
+.mbx{display:flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:var(--fill2)}
+.mbx.alert{color:var(--bad);font-family:var(--round);font-weight:800;font-size:12.5px}
+
+/* ───────── Glass (UsageBar) ───────── */
+.glass{position:relative;background:var(--glass);backdrop-filter:blur(40px) saturate(1.7);
+  box-shadow:0 0 0 .5px var(--glassring), inset 0 0 0 1px var(--glassline), var(--shadow)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--glasstint);pointer-events:none}
+.glass > *{position:relative}
+
+/* ───────── Popover ───────── */
+.pop{width:352px;border-radius:30px;padding:14px 12px 10px;margin-left:auto;margin-right:30px}
+.pophead{display:flex;align-items:center;gap:8px;padding:4px 8px 8px}
+.pophead b{font-family:var(--round);font-weight:800;font-size:16px;letter-spacing:-.01em}
+.pophead .sp{flex:1}
+.ib{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--text2);font-size:13px}
+.ib:hover,.ib.h{background:var(--fill)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text2);padding:10px 10px 4px}
+.dev{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:16px}
+.dev.h{background:var(--hover)}
+.dev .tile{width:32px;height:32px;border-radius:10px;background:var(--tile);box-shadow:inset 0 0 0 .5px var(--tileline);display:grid;place-items:center;flex:none;color:var(--text)}
+.dev .tile svg{width:18px;height:18px}
+.dev .mid{flex:1;min-width:0}
+.dev .name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dev .sub{font-size:11.5px;color:var(--text2);margin-top:1px;white-space:nowrap}
+.dev .pct{font-family:var(--round);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.bar{height:6px;border-radius:3px;background:var(--fill2);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:3px}
+.dev.stale{opacity:.5}
+.dev.stale .bar i{background:var(--text3)!important}
+.tag{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 6px;border-radius:8px;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.tag.cam{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.tag.chg{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pods{display:flex;gap:10px;font-size:11.5px;color:var(--text2);margin-top:3px}
+.pods b{font-family:var(--round);font-weight:800;color:var(--text);font-size:12.5px}
+.popfoot{display:flex;align-items:center;gap:6px;border-top:.5px solid var(--sep);margin-top:8px;padding:8px 6px 0;font-size:11.5px;color:var(--text2)}
+.popfoot .sp{flex:1}
+.trial{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;background:var(--fill);font-size:10.5px;font-weight:600;color:var(--text2)}
+
+/* compact + rings */
+.compact .dev{padding:4px 8px;gap:8px}
+.compact .dev .tile{width:24px;height:24px;border-radius:7px}
+.compact .dev .tile svg{width:14px;height:14px}
+.compact .dev .sub{display:none}
+.compact .eyebrow{padding:7px 10px 2px}
+.ring{--p:50;--c:var(--ok);width:30px;height:30px;border-radius:50%;flex:none;
+  background:conic-gradient(var(--c) calc(var(--p)*1%), var(--fill2) 0);
+  -webkit-mask:radial-gradient(circle, transparent 10.5px, #000 11px)}
+.ringwrap{position:relative;width:30px;height:30px;flex:none}
+.ringwrap .lbl{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--round);font-weight:800;font-size:9.5px}
+
+/* ───────── Windows ───────── */
+.win{border-radius:34px;overflow:hidden}
+.lights{display:flex;gap:8px;padding:18px 20px 0}
+.lights i{width:13px;height:13px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#FF5E57}.lights i:nth-child(2){background:#FFBD2E}.lights i:nth-child(3){background:#29C740}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:600;
+  background:var(--fill2);color:var(--text);white-space:nowrap}
+.btn.pri{background:var(--accg);color:white;box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 40%,transparent)}
+.btn.wide{width:100%;height:36px;font-size:13.5px}
+.btn.sm{height:24px;padding:0 10px;font-size:12px;border-radius:9px}
+.card{background:var(--tile);box-shadow:inset 0 0 0 1px var(--tileline);border-radius:22px}
+h1.big{font-family:var(--round);font-weight:800;font-size:28px;letter-spacing:-.02em;margin:0}
+.muted{color:var(--text2)}
+
+/* welcome */
+.welcome{width:540px;padding:0 0 26px}
+.welcome .body{padding:18px 34px 0;text-align:center}
+.perm{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
+.perm + .perm{border-top:.5px solid var(--sep)}
+.perm .tile{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:white;flex:none;font-size:16px}
+.perm .t{font-weight:600;font-size:13.5px} .perm .d{font-size:12px;color:var(--text2);margin-top:1px}
+.perm .grow{flex:1}
+.ok-dot{color:var(--ok);font-weight:700;font-size:12px}
+
+/* wizard */
+.wiz{width:560px;padding:0 0 24px}
+.wiz .body{padding:12px 32px 0}
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 16px}
+.dots i{width:22px;height:4px;border-radius:2px;background:var(--fill2)} .dots i.on{background:var(--accg)}
+.illu{height:150px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:26px;margin-bottom:16px}
+.step{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:13px}
+.step + .step{border-top:.5px solid var(--sep)}
+.sd{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:white;flex:none}
+.sd.done{background:var(--ok)} .sd.run{background:var(--accg)} .sd.wait{box-shadow:inset 0 0 0 1.5px var(--text3)}
+.step .meta{margin-left:auto;font-size:11.5px;color:var(--text2)}
+
+/* settings */
+.settings{width:860px;display:flex;min-height:600px}
+.side{width:200px;padding:0 10px 14px;border-right:.5px solid var(--sep);flex:none;display:flex;flex-direction:column}
+.side .lights{padding:18px 10px 22px}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:10px;font-size:13px}
+.nav svg{width:15px;height:15px;opacity:.8}
+.nav.sel{background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:600}
+.side .foot{margin-top:auto;padding:10px;font-size:11.5px;color:var(--text2);line-height:1.45}
+.smain{flex:1;padding:52px 28px 24px;min-width:0}
+.smain h2{font-family:var(--round);font-weight:800;font-size:22px;margin:0 0 2px}
+.smain .lead{color:var(--text2);font-size:12.5px;margin:0 0 18px}
+.grp{margin-bottom:16px}
+.grp .eyebrow{padding:0 6px 7px}
+.prow{display:flex;align-items:center;gap:14px;padding:11px 14px}
+.prow + .prow{border-top:.5px solid var(--sep)}
+.prow .t{font-size:13.5px;font-weight:500} .prow .d{font-size:11.5px;color:var(--text2);margin-top:2px}
+.prow .grow{flex:1}
+.seg{display:inline-flex;background:var(--fill);border-radius:14px;padding:3px;gap:2px}
+.seg span{padding:5px 13px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--text2)}
+.seg span.on{background:var(--fill2);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sw{display:flex;gap:9px}
+.sw i{width:22px;height:22px;border-radius:50%;display:block}
+.sw i.on{box-shadow:0 0 0 2px var(--glass),0 0 0 4px var(--text)}
+.toggle{width:34px;height:20px;border-radius:10px;background:var(--fill2);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.toggle.on{background:var(--accg)} .toggle.on::after{left:16px}
+.choice{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px 14px}
+.opt{border-radius:16px;padding:10px;background:var(--fill);box-shadow:inset 0 0 0 1px transparent}
+.opt.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.opt .ol{font-size:12px;font-weight:600;margin-top:8px;text-align:center}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:12px 14px}
+.icons .ic{text-align:center;font-size:11px;font-weight:600;color:var(--text2)}
+.icons .ic svg{width:54px;height:54px;display:block;margin:0 auto 5px;border-radius:13px}
+.icons .ic.on svg{box-shadow:0 0 0 2px var(--glass),0 0 0 4px var(--acc)}
+.field{height:26px;border-radius:9px;background:var(--fill);display:flex;align-items:center;padding:0 9px;font-size:12.5px;min-width:150px}
+.status{font-size:11.5px;color:var(--text2)}
+.dotc{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+
+/* widgets */
+.wsm{width:170px;height:170px;border-radius:24px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wsm .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.wsm .cell .ringwrap{width:52px;height:52px}
+.wsm .cell .ring{width:52px;height:52px;-webkit-mask:radial-gradient(circle, transparent 20px, #000 20.5px)}
+.wsm .cell .lbl svg{width:20px;height:20px}
+.wsm .cell .p{font-family:var(--round);font-weight:800;font-size:12px}
+.wmd{width:364px;height:170px;border-radius:24px;padding:12px 14px}
+.wmd .dev{padding:2px 4px;gap:8px}
+.wmd .dev .tile{width:22px;height:22px;border-radius:7px} .wmd .dev .tile svg{width:13px;height:13px}
+.wmd .dev .name{font-size:12px} .wmd .dev .pct{font-size:12.5px;min-width:38px}
+.wmd .bar{margin-top:3px;height:5px}
+
+/* expired */
+.expired{width:420px;padding:0 0 26px;text-align:center}
+.expired .body{padding:8px 32px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-iphone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="4.6" width="4" height="1.3" rx=".65" fill="currentColor"/></symbol>
+    <symbol id="i-ipad" viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="18.6" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-watch" viewBox="0 0 24 24"><rect x="6.5" y="6" width="11" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-pods" viewBox="0 0 24 24"><path d="M7.5 4a3 3 0 00-3 3.2c0 1.8 1.4 3 3 3v8.3a1.2 1.2 0 002.4 0V7A3 3 0 007.5 4zM16.5 4a3 3 0 013 3.2c0 1.8-1.4 3-3 3v8.3a1.2 1.2 0 01-2.4 0V7a3 3 0 012.4-3z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-kb" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 10h1M9 10h1M12 10h1M15 10h1M18 10h0M7 14h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-mac" viewBox="0 0 24 24"><rect x="4.5" y="5" width="15" height="10.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 18.5h19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 000 17z" fill="currentColor"/></symbol>
+    <symbol id="i-devs" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="15" y="9" width="6" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 12h9M18 12v3M21 12v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.5M12 7.6v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="2.2" fill="currentColor"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="currentColor"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L5 13.5h6L10 22l8-11.5h-6z" fill="currentColor"/></symbol>
+    <!-- menu bar glyph: battery with juice wave -->
+    <symbol id="i-mb" viewBox="0 0 26 14"><rect x=".75" y=".75" width="21.5" height="12.5" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="23.3" y="4.6" width="2" height="4.8" rx="1" fill="currentColor"/><path d="M3 10.3V8.2c2-1.6 3.6-1.6 5.4 0s3.6 1.6 5.4 0 3.4-1.4 5-.2v2.3a1.2 1.2 0 01-1.2 1.2H4.2A1.2 1.2 0 013 10.3z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+<header class="top">
+  <h1><svg width="40" height="40" viewBox="0 0 100 100" class="appicon" data-pal="iris"></svg> JuicyBar — mockup v1</h1>
+  <p>Stile: struttura e palette di <b>Bifrost</b> (chiaro/scuro), vetro e numeri arrotondati di <b>UsageBar</b>. Soglie colore: verde ≥ 40%, ambra ≥ 15%, rosso sotto. Ogni schermata è mostrata in chiaro e in scuro. Dati finti ma realistici (letture di oggi).</p>
+</header>
+
+<!-- 1 POPOVER -->
+<section class="section">
+  <h2>1 · Pannello nella barra dei menu</h2>
+  <p class="lead">Si apre cliccando l'icona. Raggruppato per tipo, ordine fisso. Una riga per AirPods (sinistro / destro / custodia). Le letture vecchie sono in grigio con l'età. L'icona in barra è una batteria con "succo": quando qualcosa scende sotto la soglia diventa rossa e mostra la percentuale.</p>
+  <div class="row">
+    <div><div class="stage light" id="pop-light"></div><div class="cap">Chiaro · barre · densità normale · Apple Watch sotto soglia</div></div>
+    <div><div class="stage dark" id="pop-dark"></div><div class="cap">Scuro · stesso stato</div></div>
+    <div class="note"><h4>Cosa notare</h4><ul>
+      <li><b>Videocamera</b>: l'iPhone in uso come Continuity Camera ha l'etichetta e si aggiorna ogni minuto.</li>
+      <li><b>Grigio</b> = ultima lettura, non fresca ("2 h fa").</li>
+      <li>In fondo: ultimo aggiornamento, giorni di prova rimasti, aggiorna / impostazioni / esci.</li>
+    </ul></div>
+  </div>
+  <div class="row" style="margin-top:28px">
+    <div><div class="stage dark acc-citrus" id="pop-compact"></div><div class="cap">Scuro · anelli · densità compatta · risalto "Agrumi" · nessun allarme</div></div>
+    <div class="note"><h4>Personalizzazione</h4><ul>
+      <li><b>Indicatori</b>: barre o anelli.</li>
+      <li><b>Densità</b>: compatta nasconde la seconda riga.</li>
+      <li><b>Colore di risalto</b>: cambia pulsanti, etichette e selezioni; i colori di stato (verde/ambra/rosso) restano fissi.</li>
+      <li>Senza allarmi l'icona in barra è neutra, senza numero.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 2 WIDGETS -->
+<section class="section">
+  <h2>2 · Widget (scrivania e Centro Notifiche)</h2>
+  <p class="lead">Piccolo: i 4 dispositivi più scarichi ad anello. Medio: elenco dei 5 più scarichi. Seguono tema e colore di risalto dell'app.</p>
+  <div class="row">
+    <div class="stage light" style="padding:26px;display:flex;gap:18px" id="w-light"></div>
+    <div class="stage dark" style="padding:26px;display:flex;gap:18px" id="w-dark"></div>
+  </div>
+</section>
+
+<!-- 3 WELCOME -->
+<section class="section">
+  <h2>3 · Benvenuto (primo avvio)</h2>
+  <p class="lead">Una sola schermata: cosa fa l'app e i tre permessi. Ogni permesso si concede con un clic e diventa verde. "Continua" porta ad aggiungere il primo iPhone/iPad.</p>
+  <div class="row">
+    <div class="stage light" style="padding:30px"><div class="glass win welcome" id="welcome-l"></div></div>
+    <div class="stage dark" style="padding:30px"><div class="glass win welcome" id="welcome-d"></div></div>
+  </div>
+</section>
+
+<!-- 4 WIZARD -->
+<section class="section">
+  <h2>4 · Aggiungi un dispositivo</h2>
+  <p class="lead">Si apre da solo quando colleghi via cavo un iPhone/iPad mai visto, o da Impostazioni → Dispositivi. L'app attiva da sola la lettura Wi-Fi: niente Finder.</p>
+  <div class="row">
+    <div class="stage light" style="padding:30px"><div class="glass win wiz" id="wiz-l"></div></div>
+    <div class="stage dark" style="padding:30px"><div class="glass win wiz" id="wiz-d"></div></div>
+  </div>
+</section>
+
+<!-- 5 SETTINGS: ASPETTO -->
+<section class="section">
+  <h2>5 · Impostazioni → Aspetto</h2>
+  <p class="lead">Barra laterale con le sezioni. Qui: tema (chiaro / scuro / automatico), colore di risalto, indicatori, densità e <b>colore dell'icona dell'app</b>.</p>
+  <div class="row">
+    <div class="stage light" style="padding:30px"><div class="glass win settings" id="set-aspetto"></div></div>
+  </div>
+</section>
+
+<!-- 6 SETTINGS: DISPOSITIVI -->
+<section class="section">
+  <h2>6 · Impostazioni → Dispositivi</h2>
+  <p class="lead">Rinomina, nascondi (es. AirPods di altri) e stato dell'ultimo contatto. "Aggiungi dispositivo…" apre la procedura della sezione 4.</p>
+  <div class="row">
+    <div class="stage dark" style="padding:30px"><div class="glass win settings" id="set-dev"></div></div>
+  </div>
+</section>
+
+<!-- 7 EXPIRED -->
+<section class="section">
+  <h2>7 · Prova scaduta</h2>
+  <p class="lead">Dopo 7 giorni. Il pannello continua a mostrare i dispositivi ma bloccato da questa finestra finché non inserisci la licenza.</p>
+  <div class="row">
+    <div class="stage light" style="padding:30px"><div class="glass win expired" id="exp-l"></div></div>
+    <div class="stage dark" style="padding:30px"><div class="glass win expired" id="exp-d"></div></div>
+  </div>
+</section>
+</div>
+
+<script>
+/* ───────── App icon (6 palettes) ───────── */
+const PAL = {
+  iris:    ["#8a63ff","#4f7dff","Iris"],
+  citrus:  ["#ffb347","#ec5a3c","Agrumi"],
+  lime:    ["#9be15d","#00b39f","Lime"],
+  berry:   ["#ff7eb3","#8a4dff","Frutti di bosco"],
+  ocean:   ["#4facfe","#00c6c2","Oceano"],
+  graphite:["#6e6e78","#2c2c33","Grafite"],
+};
+function iconSVG(p){
+  const [a,b] = PAL[p], id = "g"+p+Math.random().toString(36).slice(2,6);
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+  <rect width="100" height="100" rx="23" fill="url(#${id})"/>
+  <rect x="17" y="31" width="58" height="38" rx="11" fill="rgba(255,255,255,.22)" stroke="white" stroke-width="5"/>
+  <rect x="78" y="42" width="7" height="16" rx="3.5" fill="white"/>
+  <path d="M23 60v-6c6-5 11-5 16.5 0s11 5 16.5 0 10-4.5 13-.8V60a4 4 0 01-4 4H27a4 4 0 01-4-4z" fill="white"/>
+  <circle cx="34" cy="44" r="3" fill="white" opacity=".85"/><circle cx="44" cy="40" r="2" fill="white" opacity=".7"/>`;
+}
+document.querySelectorAll("svg.appicon").forEach(s=>s.innerHTML=iconSVG(s.dataset.pal));
+
+/* ───────── Data ───────── */
+const ic = n => `<svg><use href="#i-${n}"/></svg>`;
+const col = p => p>=40?"var(--ok)":p>=15?"var(--warn)":"var(--bad)";
+const DATA = [
+  ["Dispositivi",[
+    {i:"iphone",n:"iPhone lavoro",p:75,sub:"In uso come videocamera · ogni minuto",tag:"cam"},
+    {i:"iphone",n:"iPhone di Marta",p:76,sub:"Wi-Fi · 2 min fa"},
+    {i:"ipad",n:"iPad",p:100,sub:"In carica · Wi-Fi · 1 min fa",tag:"chg"},
+    {i:"watch",n:"Apple Watch",p:12,sub:"Ultima lettura · 2 h fa",stale:true},
+  ]],
+  ["Accessori",[
+    {i:"pods",n:"AirPods di Marta",pods:[98,100,83]},
+    {i:"kb",n:"Magic Keyboard",p:62,sub:"Bluetooth"},
+    {i:"mouse",n:"Magic Mouse",p:47,sub:"Bluetooth"},
+    {i:"pad",n:"Magic Trackpad",p:80,sub:"Bluetooth"},
+  ]],
+  ["Questo Mac",[{i:"mac",n:"MacBook Pro",p:91,sub:"In carica",tag:"chg"}]],
+];
+const TAG = {cam:`<span class="tag cam"><svg width="10" height="10"><use href="#i-cam"/></svg>cam</span>`,
+             chg:`<svg width="11" height="11" style="color:var(--ok)"><use href="#i-bolt"/></svg>`};
+
+function devRow(d, rings, hover){
+  if(d.pods){
+    const mn = Math.min(d.pods[0],d.pods[1]);
+    const ind = rings ? ringEl(mn,"") : "";
+    return `<div class="dev"><div class="tile">${ic(d.i)}</div><div class="mid"><div class="name">${d.n}</div>
+      <div class="pods"><span>S <b>${d.pods[0]}</b></span><span>D <b>${d.pods[1]}</b></span><span>Custodia <b>${d.pods[2]}</b></span></div></div>${ind}</div>`;
+  }
+  const c = col(d.p);
+  const right = rings ? ringEl(d.p,c) : `<div class="pct" style="color:${d.p<15&&!d.stale?c:'inherit'}">${d.p}%</div>`;
+  const bar = rings ? "" : `<div class="bar"><i style="width:${d.p}%;background:${c}"></i></div>`;
+  return `<div class="dev ${d.stale?'stale':''} ${hover?'h':''}"><div class="tile">${ic(d.i)}</div>
+    <div class="mid"><div class="name">${d.n} ${d.tag?TAG[d.tag]:""}</div><div class="sub">${d.sub||""}</div>${bar}</div>${right}</div>`;
+}
+function ringEl(p,c){ c=c||col(p); return `<div class="ringwrap"><div class="ring" style="--p:${p};--c:${c}"></div><div class="lbl">${p}</div></div>`; }
+
+function popover({rings=false, compact=false, alert=true}={}){
+  const data = alert ? DATA : DATA.map(([g,l])=>[g,l.filter(d=>!d.stale)]);
+  const body = data.map(([g,l])=>`<div class="eyebrow">${g}</div>`+l.map((d,k)=>devRow(d,rings,g==="Dispositivi"&&k===1&&!compact)).join("")).join("");
+  const mb = alert ? `<span class="mbx alert"><svg width="24" height="13"><use href="#i-mb"/></svg>12%</span>`
+                   : `<span class="mbx"><svg width="24" height="13"><use href="#i-mb"/></svg></span>`;
+  return `<div class="menubar"><span class="mi">⌘</span><span class="mi">Wi-Fi</span>${mb}<span class="mi">ven 18 dic 10:41</span></div>
+  <div class="glass pop ${compact?'compact':''}">
+    <div class="pophead"><b>JuicyBar</b><span class="sp"></span><span class="ib h" title="Aggiorna">⟳</span></div>
+    ${body}
+    <div class="popfoot"><span>Aggiornato 10:41</span><span class="trial">Prova · 5 giorni</span><span class="sp"></span>
+      <span class="ib"><svg width="14" height="14"><use href="#i-gear"/></svg></span><span class="ib">⏻</span></div>
+  </div>`;
+}
+document.getElementById("pop-light").innerHTML = popover();
+document.getElementById("pop-dark").innerHTML = popover();
+document.getElementById("pop-compact").innerHTML = popover({rings:true,compact:true,alert:false});
+
+/* widgets */
+function widgets(){
+  const all = DATA.flatMap(([,l])=>l).filter(d=>!d.pods && !d.stale).sort((a,b)=>a.p-b.p);
+  const sm = all.slice(0,4).map(d=>`<div class="cell"><div class="ringwrap"><div class="ring" style="--p:${d.p};--c:${col(d.p)}"></div><div class="lbl">${ic(d.i)}</div></div><div class="p">${d.p}%</div></div>`).join("");
+  const md = all.slice(0,5).map(d=>`<div class="dev"><div class="tile">${ic(d.i)}</div><div class="mid"><div class="name">${d.n}</div><div class="bar"><i style="width:${d.p}%;background:${col(d.p)}"></i></div></div><div class="pct">${d.p}%</div></div>`).join("");
+  return `<div class="glass wsm">${sm}</div><div class="glass wmd">${md}</div>`;
+}
+document.getElementById("w-light").innerHTML = widgets();
+document.getElementById("w-dark").innerHTML = widgets();
+
+/* welcome */
+const welcome = () => `<div class="lights"><i></i><i></i><i></i></div><div class="body">
+  <svg width="84" height="84" viewBox="0 0 100 100" style="filter:drop-shadow(0 8px 20px rgba(107,91,255,.35))">${iconSVG("iris")}</svg>
+  <h1 class="big" style="margin-top:12px">Benvenuto in JuicyBar</h1>
+  <p class="muted" style="font-size:13.5px;line-height:1.5;margin:6px 10px 18px">La batteria di iPhone, iPad, AirPods e accessori, nella barra dei menu. Niente da installare sugli altri dispositivi.</p>
+  <div class="card" style="text-align:left">
+    <div class="perm"><div class="tile" style="background:linear-gradient(160deg,#4facfe,#2b6fe0)">ᛒ</div><div class="grow"><div class="t">Bluetooth</div><div class="d">Per AirPods, tastiera, mouse e trackpad</div></div><span class="ok-dot">✓ Concesso</span></div>
+    <div class="perm"><div class="tile" style="background:linear-gradient(160deg,#5ee7a0,#0e9f78)">⌂</div><div class="grow"><div class="t">Rete locale</div><div class="d">Per leggere iPhone e iPad via Wi-Fi</div></div><span class="btn sm pri">Consenti</span></div>
+    <div class="perm"><div class="tile" style="background:linear-gradient(160deg,#ff8c9d,#d93f5b)"><svg width="17" height="17" style="color:white"><use href="#i-bell"/></svg></div><div class="grow"><div class="t">Notifiche</div><div class="d">Avviso quando una batteria scende sotto il 20%</div></div><span class="btn sm">Consenti</span></div>
+  </div>
+  <div style="margin-top:18px"><span class="btn pri wide">Continua</span></div>
+  <div class="muted" style="font-size:11.5px;margin-top:10px">Prova gratuita di 7 giorni · nessun account richiesto</div>
+</div>`;
+document.getElementById("welcome-l").innerHTML = welcome();
+document.getElementById("welcome-d").innerHTML = welcome();
+
+/* wizard */
+const wiz = () => `<div class="lights"><i></i><i></i><i></i></div><div class="body">
+  <div class="dots"><i class="on"></i><i class="on"></i><i></i></div>
+  <h1 class="big" style="font-size:22px;text-align:center">Aggiungi un dispositivo</h1>
+  <p class="muted" style="text-align:center;margin:4px 0 14px">Serve il cavo solo questa volta. Poi lo leggo via Wi-Fi.</p>
+  <div class="card illu">
+    <svg width="54" height="90" style="color:var(--text)"><use href="#i-iphone"/></svg>
+    <svg width="120" height="20" viewBox="0 0 120 20"><path d="M2 10 C 30 -4, 50 24, 80 10 S 110 6, 118 10" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/></svg>
+    <svg width="96" height="80" style="color:var(--text)"><use href="#i-mac"/></svg>
+  </div>
+  <div class="card">
+    <div class="step"><span class="sd done">✓</span>Collega l'iPhone al Mac con un cavo dati<span class="meta">iPhone lavoro · iOS 27.3</span></div>
+    <div class="step"><span class="sd run">2</span><b>Sblocca l'iPhone e tocca "Autorizza"</b><span class="meta">in attesa…</span></div>
+    <div class="step"><span class="sd wait"></span><span class="muted">Attivo la lettura via Wi-Fi</span></div>
+    <div class="step"><span class="sd wait"></span><span class="muted">Stacca il cavo e controllo che risponda</span></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end"><span class="btn">Annulla</span><span class="btn pri" style="opacity:.45">Avanti</span></div>
+</div>`;
+document.getElementById("wiz-l").innerHTML = wiz();
+document.getElementById("wiz-d").innerHTML = wiz();
+
+/* settings sidebar */
+const NAV = [["gear","Generale"],["brush","Aspetto"],["devs","Dispositivi"],["bell","Notifiche"],["key","Licenza"],["info","Info"]];
+const side = sel => `<div class="side"><div class="lights"><i></i><i></i><i></i></div>
+  ${NAV.map(([i,n])=>`<div class="nav ${n===sel?'sel':''}"><svg><use href="#i-${i}"/></svg>${n}</div>`).join("")}
+  <div class="foot">JuicyBar 1.0 · Prova: 5 giorni</div></div>`;
+
+const miniPop = (rings) => {
+  const d = [{i:"iphone",n:"iPhone",p:75},{i:"pods",n:"AirPods",p:98},{i:"watch",n:"Watch",p:12}];
+  return d.map(x=>`<div style="display:flex;align-items:center;gap:7px;margin:5px 0"><svg width="13" height="13"><use href="#i-${x.i}"/></svg>
+    <span style="font-size:11px;flex:1">${x.n}</span>${rings?`<div class="ringwrap" style="width:20px;height:20px"><div class="ring" style="width:20px;height:20px;--p:${x.p};--c:${col(x.p)};-webkit-mask:radial-gradient(circle,transparent 6.5px,#000 7px)"></div></div>`:
+    `<div class="bar" style="width:70px;margin:0"><i style="width:${x.p}%;background:${col(x.p)}"></i></div><b style="font-family:var(--round);font-size:11px;width:28px;text-align:right">${x.p}</b>`}</div>`).join("");
+};
+document.getElementById("set-aspetto").innerHTML = side("Aspetto") + `<div class="smain">
+  <h2>Aspetto</h2><p class="lead">Come appare JuicyBar nella barra dei menu, nel widget e nel Dock.</p>
+  <div class="grp"><div class="eyebrow">Tema e colore</div><div class="card">
+    <div class="prow"><div class="grow"><div class="t">Tema</div><div class="d">Automatico segue macOS</div></div><div class="seg"><span>Chiaro</span><span>Scuro</span><span class="on">Automatico</span></div></div>
+    <div class="prow"><div class="grow"><div class="t">Colore di risalto</div><div class="d">Pulsanti, selezioni, etichette</div></div>
+      <div class="sw"><i class="on" style="background:linear-gradient(135deg,#8a63ff,#4f7dff)"></i><i style="background:linear-gradient(135deg,#ffb347,#ec5a3c)"></i><i style="background:linear-gradient(135deg,#5ee7a0,#0e8f9f)"></i><i style="background:linear-gradient(135deg,#ff7eb3,#9b4dff)"></i><i style="background:linear-gradient(135deg,#4facfe,#00c6c2)"></i></div></div>
+  </div></div>
+  <div class="grp"><div class="eyebrow">Pannello</div><div class="card">
+    <div class="choice"><div class="opt on">${miniPop(false)}<div class="ol">Barre</div></div><div class="opt">${miniPop(true)}<div class="ol">Anelli</div></div></div>
+    <div class="prow"><div class="grow"><div class="t">Densità</div><div class="d">Compatta nasconde stato e orario sotto il nome</div></div><div class="seg"><span class="on">Normale</span><span>Compatta</span></div></div>
+  </div></div>
+  <div class="grp"><div class="eyebrow">Icona dell'app</div><div class="card">
+    <div class="icons">${Object.keys(PAL).map((p,k)=>`<div class="ic ${k===0?'on':''}"><svg viewBox="0 0 100 100">${iconSVG(p)}</svg>${PAL[p][2]}</div>`).join("")}</div>
+  </div></div>
+</div>`;
+
+const DEVS = [
+  ["iphone","iPhone lavoro","iPhone-K7Q2M9XR4T","var(--ok)","Wi-Fi · 10:41",true],
+  ["iphone","iPhone di Marta","iPhone di Marta","var(--ok)","Wi-Fi · 10:39",true],
+  ["ipad","iPad","iPad di Marta","var(--ok)","Wi-Fi · 10:40",true],
+  ["watch","Apple Watch","Apple Watch di Marta","var(--warn)","Non raggiungibile da 2 h",true],
+  ["pods","AirPods di Marta","Marta's AirPods","var(--ok)","Bluetooth · ora",true],
+  ["pods","AirPods di Luca","Luca's AirPods","var(--text3)","Nascosto",false],
+];
+document.getElementById("set-dev").innerHTML = side("Dispositivi") + `<div class="smain">
+  <div style="display:flex;align-items:flex-end"><div style="flex:1"><h2>Dispositivi</h2><p class="lead">Rinomina, nascondi e controlla l'ultimo contatto.</p></div><span class="btn pri sm" style="margin-bottom:18px">+ Aggiungi dispositivo…</span></div>
+  <div class="card">${DEVS.map(([i,n,orig,c,st,on])=>`<div class="prow" style="${on?'':'opacity:.5'}">
+    <div class="dev" style="padding:0"><div class="tile">${ic(i)}</div></div>
+    <div class="grow"><div class="field">${n}</div><div class="d" style="margin-top:4px">${orig!==n?`Nome sul dispositivo: ${orig}`:"&nbsp;"}</div></div>
+    <div class="status" style="width:170px"><span class="dotc" style="background:${c}"></span>${st}</div>
+    <div class="toggle ${on?'on':''}"></div></div>`).join("")}</div>
+  <p class="muted" style="font-size:11.5px;margin:10px 6px 0">L'interruttore mostra o nasconde il dispositivo nel pannello e nel widget.</p>
+</div>`;
+
+const expired = () => `<div class="lights"><i></i><i></i><i></i></div><div class="body">
+  <svg width="70" height="70" viewBox="0 0 100 100">${iconSVG("iris")}</svg>
+  <h1 class="big" style="font-size:22px;margin-top:10px">La prova è finita</h1>
+  <p class="muted" style="line-height:1.5;margin:6px 0 16px">Spero che JuicyBar ti sia stata utile in questi 7 giorni. Sbloccala per sempre su questo Mac.</p>
+  <span class="btn pri wide">Acquista · 2,99 €</span>
+  <div class="field" style="margin:12px 0 8px;height:32px;color:var(--text3)">Incolla qui la licenza…</div>
+  <span class="btn wide">Attiva licenza</span>
+  <div class="muted" style="font-size:11.5px;margin-top:12px">Pagamento sicuro tramite Polar · ricevuta via email</div>
+</div>`;
+document.getElementById("exp-l").innerHTML = expired();
+document.getElementById("exp-d").innerHTML = expired();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+.playwright-mcp/
+# Local only, never committed: feasibility scripts and derived screenshots
+spike/
+docs/mockup/shots/
