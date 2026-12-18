@@ -85,6 +85,50 @@ final class BatteryModelTests: XCTestCase {
         let model = BatteryModel(sources: [], clock: FakeClock(now: t0))
         XCTAssertEqual(model.menuBarState, .neutral)
     }
+
+    // MARK: AirPods (three-part reading)
+
+    private func airPodsState(_ parts: AirPodsParts) async -> PanelRow {
+        let level = [parts.left, parts.right].compactMap { $0 }.min() ?? 0
+        let src = PartsSource(Reading(sourceID: "airpods.x", kind: .accessory, name: "AirPods",
+                                      level: level, isCharging: false, parts: parts, timestamp: t0))
+        let model = BatteryModel(sources: [src], clock: FakeClock(now: t0))
+        await model.refresh()
+        return model.panelState.groups[0].rows[0]
+    }
+
+    func testAirPodsIsOneAccessoryRowWithThreeParts() async {
+        let s = await { () -> PanelState in
+            let model = BatteryModel(
+                sources: [PartsSource(Reading(sourceID: "airpods.x", kind: .accessory, name: "AirPods",
+                                              level: 98, isCharging: false,
+                                              parts: AirPodsParts(left: 98, right: 100, caseLevel: 83), timestamp: t0))],
+                clock: FakeClock(now: t0))
+            await model.refresh()
+            return model.panelState
+        }()
+        XCTAssertEqual(s.groups.map(\.kind), [.accessories])
+        XCTAssertEqual(s.groups[0].rows.count, 1)
+        XCTAssertEqual(s.groups[0].rows[0].parts, AirPodsParts(left: 98, right: 100, caseLevel: 83))
+    }
+
+    func testAirPodsMissingCaseStaysAbsent() async {
+        let row = await airPodsState(AirPodsParts(left: 70, right: 60, caseLevel: nil))
+        XCTAssertNil(row.parts?.caseLevel)
+        XCTAssertEqual(row.parts?.left, 70)
+    }
+
+    func testAirPodsLowerBudDrivesBand() async {
+        let row = await airPodsState(AirPodsParts(left: 100, right: 20, caseLevel: 90))
+        XCTAssertEqual(row.level, 20)
+        XCTAssertEqual(row.band, .warn)
+    }
+}
+
+private final class PartsSource: BatterySource, @unchecked Sendable {
+    let reading: Reading
+    init(_ r: Reading) { reading = r }
+    func readings(at now: Date) async -> [Reading] { [reading] }
 }
 
 extension BatteryModelTests {
