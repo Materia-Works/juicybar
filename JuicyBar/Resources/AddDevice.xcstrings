@@ -352,6 +352,22 @@
           }
         }
       }
+    },
+    "wizard.notice.choose": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ci sono più dispositivi collegati da aggiungere. Scegli quello giusto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than one device is plugged in that can be added. Choose the right one."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

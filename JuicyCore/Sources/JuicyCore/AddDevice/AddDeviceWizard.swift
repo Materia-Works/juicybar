@@ -11,7 +11,6 @@ public struct AddDeviceTimings: Sendable {
     public var trustTimeout: TimeInterval = 90        // how long the user has to tap "Autorizza"
     public var lockdownTotal: TimeInterval = 120      // bound for one lockdown conversation
     public var enableTotal: TimeInterval = 15
-    public var unplugTimeout: TimeInterval = 300      // how long to wait for the user to unplug
     public var verifyWindow: TimeInterval = 45        // Wi-Fi checks, repeated, after unplugging
     public var verifyPause: TimeInterval = 3
     public init() {}
@@ -32,6 +31,7 @@ public final class AddDeviceWizard: @unchecked Sendable {
     private var current = AddDeviceState.initial
     private var task: Task<Void, Never>?
     private var preferredUDID: String?
+    private var chosenUDID: String?
 
     /// Called, in order, with every new state (on an arbitrary thread).
     public var onChange: (@Sendable (AddDeviceState) -> Void)?
@@ -49,7 +49,7 @@ public final class AddDeviceWizard: @unchecked Sendable {
 
     /// Begins at "waiting for cable". `udid` pins the wizard to the device that triggered it.
     public func start(preferring udid: String? = nil) {
-        lock.withLock { preferredUDID = udid }
+        lock.withLock { preferredUDID = udid; chosenUDID = nil }
         run { [self] in await flow() }
     }
 
@@ -61,6 +61,11 @@ public final class AddDeviceWizard: @unchecked Sendable {
         run { [self] in
             if case .verifying(let d) = state { await verify(d) } else { await flow() }
         }
+    }
+
+    /// The user picked one of the devices offered in `.choosingDevice`.
+    public func choose(udid: String) {
+        lock.withLock { if case .choosingDevice(let list) = current, list.contains(where: { $0.udid == udid }) { chosenUDID = udid } }
     }
 
     public func cancel() {
@@ -142,14 +147,53 @@ public final class AddDeviceWizard: @unchecked Sendable {
         }
     }
 
+    /// What a cabled device is to the wizard: worth adding, or to be left alone.
+    private enum Verdict { case candidate(DeviceIdentity), leaveAlone, unknown }
+
+    /// Read-only look: unpaired, or paired with Wi-Fi access still off (or a record the device refuses), is a
+    /// candidate. A device already set up (the owner's everyday phone on its charger) is left alone.
+    private func classify(_ device: AttachedDevice) async -> Verdict {
+        do {
+            let channel = try await usb.openLockdown(to: device, total: timings.enableTotal)
+            defer { channel.close() }
+            let identity = try await LockdownPairing.introduce(over: channel, udid: device.udid).identity
+            guard let record = try await usb.pairRecord(forUDID: device.udid) else { return .candidate(identity) }
+            do {
+                return try await LockdownPairing.wifiConnectionsEnabled(over: channel, record: record)
+                    ? .leaveAlone : .candidate(identity)
+            } catch LockdownError.notPaired { return .candidate(identity) }
+        } catch { return .unknown }
+    }
+
+    /// The device to work on. With a preferred UDID: exactly that one, and no other is ever taken in its
+    /// place. Without: the only cabled device that still needs adding, or the user's pick among several.
     private func waitForCable() async throws -> AttachedDevice? {
         let start = Date()
         var hinted = false
+        var verdicts: [Int: Verdict] = [:]          // by usbmuxd device id; forgotten when unplugged
         while !stopped {
             let devices = try await usb.attachedDevices()
-            let want = lock.withLock { preferredUDID }
-            if let d = devices.first(where: { want == nil || $0.udid == want }) ?? devices.first { return d }
-            if !hinted, Date().timeIntervalSince(start) >= timings.noCableHint {
+            if let want = lock.withLock({ preferredUDID }) {
+                if let d = devices.first(where: { $0.udid == want }) { return d }
+            } else {
+                verdicts = verdicts.filter { id, _ in devices.contains { $0.deviceID == id } }
+                var candidates: [(AttachedDevice, DeviceIdentity)] = []
+                for d in devices {
+                    if verdicts[d.deviceID] == nil { verdicts[d.deviceID] = await classify(d) }
+                    if case .candidate(let identity)? = verdicts[d.deviceID] { candidates.append((d, identity)) }
+                    if stopped { return nil }
+                }
+                if candidates.count == 1 { return candidates[0].0 }
+                if candidates.count >= 2 {
+                    apply(.choicesOffered(candidates.map(\.1)))
+                    let picked = lock.withLock { () -> String? in defer { chosenUDID = nil }; return chosenUDID }
+                    if let picked, let c = candidates.first(where: { $0.1.udid == picked }) { return c.0 }
+                } else if case .choosingDevice = state {
+                    apply(.choicesOffered([]))
+                }
+            }
+            // A device on the cable proves the cable carries data; only an empty cable earns the hint.
+            if !hinted, devices.isEmpty, Date().timeIntervalSince(start) >= timings.noCableHint {
                 hinted = true
                 apply(.noCableTimeout)
             }
@@ -180,9 +224,10 @@ public final class AddDeviceWizard: @unchecked Sendable {
         return nil
     }
 
+    /// Waits for as long as the wizard is open: whoever taps Autorizza and leaves the phone charging can
+    /// unplug it minutes later and still get the Wi-Fi check.
     private func waitForUnplug(_ device: AttachedDevice) async {
-        let deadline = Date().addingTimeInterval(timings.unplugTimeout)
-        while !stopped, Date() < deadline {
+        while !stopped {
             // A service hiccup is read as "still plugged in"; the next poll tells.
             if let list = try? await usb.attachedDevices(), !list.contains(where: { $0.udid == device.udid }) {
                 apply(.cableRemoved)

@@ -15,6 +15,7 @@ final class AddDeviceModel: ObservableObject {
 
     func start(preferring udid: String?) { state = .initial; wizard.start(preferring: udid) }
     func retry() { wizard.retry() }
+    func choose(_ udid: String) { wizard.choose(udid: udid) }
     func cancel() { wizard.cancel() }
 }
 
@@ -41,6 +42,23 @@ struct AddDeviceView: View {
             }
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.tile))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(theme.tileLine, lineWidth: 0.5))
+
+            if case .choosingDevice(let list) = model.state {
+                VStack(spacing: 6) {
+                    ForEach(list, id: \.udid) { d in
+                        Button { model.choose(d.udid) } label: {
+                            HStack {
+                                Image(systemName: d.deviceClass == "iPad" ? "ipad" : "iphone")
+                                Text("\(d.name) · \(d.deviceClass == "iPad" ? "iPadOS" : "iOS") \(d.productVersion ?? "")")
+                                Spacer()
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 6).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .padding(.top, 12)
+            }
 
             if let key = model.state.noticeKey {
                 Text(LocalizedStringKey(key), tableName: Self.table)

@@ -4,7 +4,7 @@ import XCTest
 final class AddDeviceWizardTests: XCTestCase {
     private var fast: AddDeviceTimings {
         var t = AddDeviceTimings()
-        t.poll = 0.01; t.noCableHint = 0.05; t.trustTimeout = 0.3; t.unplugTimeout = 2
+        t.poll = 0.01; t.noCableHint = 0.05; t.trustTimeout = 0.3
         t.verifyWindow = 0.1; t.verifyPause = 0.02
         return t
     }
@@ -222,6 +222,117 @@ final class AddDeviceWizardTests: XCTestCase {
         try await Task.sleep(nanoseconds: 150_000_000)
         XCTAssertEqual(phone.pairRequests.count, after, "no Pair requests after cancel")
         XCTAssertEqual(wizard.state, .cancelled)
+    }
+
+    // MARK: - Which device, and how long to wait
+
+    private let otherDevice = AttachedDevice(udid: "00008120-000B1B2C3D4E5F68", deviceID: 8)
+
+    /// (a) Whoever taps Autorizza and leaves the phone charging can unplug minutes later.
+    func testUnpluggingLongAfterAuthorizingStillGetsTheWiFiCheck() async throws {
+        let usb = FakeUSB(devices: [testDevice])
+        let (wizard, _) = make(usb)
+        wizard.start()
+        await until(wizard, "unplug step") { self.isUnplugStep($0) }
+        try await Task.sleep(nanoseconds: 600_000_000)          // far past any timeout the wizard might have had
+        XCTAssertTrue(isUnplugStep(wizard.state), "still waiting for the unplug")
+        usb.devices = []
+        await until(wizard, "done") { if case .done = $0 { return true } else { return false } }
+    }
+
+    /// (b) Opened from the panel while the owner's everyday phone (paired, Wi-Fi on) charges on the cable.
+    func testEverydayPhoneOnTheCableIsLeftAloneAndTheNewDeviceIsTheOnePaired() async throws {
+        let everyday = Synthetic.record()
+        let everydayPhone = ScriptedPhone(pairedHostID: everyday.hostID, wifiEnabled: true)
+        let newPhone = ScriptedPhone(); newPhone.deviceName = "New Phone"
+        let usb = FakeUSB(devices: [testDevice], records: [testUDID: everyday])
+        usb.phones = [testUDID: everydayPhone, otherDevice.udid: newPhone]
+        let (wizard, log) = make(usb)
+        wizard.start()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(wizard.state, .waitingForCable(noDataCable: false), "nothing to add yet")
+        XCTAssertEqual(everydayPhone.wifiWrites, 0)
+
+        usb.devices = [testDevice, otherDevice]                   // the owner plugs in the phone to add
+        await until(wizard, "unplug step") { self.isUnplugStep($0) }
+        XCTAssertEqual(wizard.state.device?.name, "New Phone")
+        XCTAssertEqual(usb.saved.map(\.device), [otherDevice])
+        XCTAssertTrue(newPhone.wifiEnabled)
+        XCTAssertEqual(everydayPhone.wifiWrites, 0, "never written to a device that already has Wi-Fi on")
+        XCTAssertTrue(everydayPhone.pairRequests.isEmpty)
+        XCTAssertFalse(log.all.contains { $0.device?.udid == testUDID })
+        wizard.cancel()
+    }
+
+    /// A paired device whose Wi-Fi access is still off is a candidate: the wizard enables it.
+    func testPairedDeviceWithWiFiOffIsTheCandidate() async {
+        let record = Synthetic.record()
+        let phone = ScriptedPhone(pairedHostID: record.hostID)
+        let usb = FakeUSB(devices: [testDevice], records: [testUDID: record], phone: phone)
+        let (wizard, _) = make(usb)
+        wizard.start()
+        await until(wizard, "unplug step") { self.isUnplugStep($0) }
+        XCTAssertEqual(phone.wifiWrites, 1)
+        wizard.cancel()
+    }
+
+    /// (c) Two devices that both need adding: the user picks.
+    func testTwoCandidatesLeadToAChoiceAndOnlyThePickedOneIsPaired() async {
+        let first = ScriptedPhone(); first.deviceName = "First"
+        let second = ScriptedPhone(); second.deviceName = "Second"
+        let usb = FakeUSB(devices: [testDevice, otherDevice])
+        usb.phones = [testUDID: first, otherDevice.udid: second]
+        let (wizard, _) = make(usb)
+        wizard.start()
+        await until(wizard, "choice") { if case .choosingDevice = $0 { return true } else { return false } }
+        guard case .choosingDevice(let list) = wizard.state else { return }
+        XCTAssertEqual(Set(list.map(\.name)), ["First", "Second"])
+        XCTAssertEqual(wizard.state.noticeKey, "wizard.notice.choose")
+        XCTAssertTrue(first.pairRequests.isEmpty && second.pairRequests.isEmpty, "nothing is asked before the user picks")
+
+        wizard.choose(udid: otherDevice.udid)
+        await until(wizard, "unplug step") { self.isUnplugStep($0) }
+        XCTAssertEqual(wizard.state.device?.name, "Second")
+        XCTAssertTrue(first.pairRequests.isEmpty)
+        XCTAssertEqual(usb.saved.map(\.device), [otherDevice])
+        wizard.cancel()
+    }
+
+    func testChoosingADeviceThatWasNotOfferedDoesNothing() async throws {
+        let usb = FakeUSB(devices: [testDevice, otherDevice])
+        let (wizard, _) = make(usb)
+        wizard.start()
+        await until(wizard, "choice") { if case .choosingDevice = $0 { return true } else { return false } }
+        wizard.choose(udid: "not-offered")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        if case .choosingDevice = wizard.state {} else { XCTFail("left the choice: \(wizard.state)") }
+        wizard.cancel()
+    }
+
+    /// (d) The wanted device is gone: another one on the cable is not taken in its place.
+    func testWantedDeviceGoneMeansNoOtherDeviceIsTaken() async throws {
+        let usb = FakeUSB(devices: [otherDevice])
+        let (wizard, _) = make(usb)
+        wizard.start(preferring: testUDID)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(usb.openCount, 0, "no conversation with the wrong device")
+        XCTAssertTrue(usb.phone.pairRequests.isEmpty)
+        XCTAssertEqual(wizard.state, .waitingForCable(noDataCable: false))
+
+        usb.devices = [otherDevice, testDevice]                   // the wanted one comes back
+        await until(wizard, "wanted device") { $0.device?.udid == testUDID }
+        wizard.cancel()
+    }
+
+    func testAlreadyOnDeviceIsNotWrittenToEvenWhenExplicitlyWanted() async {
+        let record = Synthetic.record()
+        let phone = ScriptedPhone(pairedHostID: record.hostID, wifiEnabled: true)
+        let usb = FakeUSB(devices: [testDevice], records: [testUDID: record], phone: phone)
+        let (wizard, _) = make(usb)
+        wizard.start(preferring: testUDID)
+        await until(wizard, "unplug step") { self.isUnplugStep($0) }
+        XCTAssertEqual(phone.wifiWrites, 0)
+        wizard.cancel()
     }
 }
 

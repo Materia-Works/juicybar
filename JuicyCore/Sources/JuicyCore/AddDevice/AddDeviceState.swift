@@ -18,6 +18,7 @@ public enum StepStatus: Equatable, Sendable { case waiting, running, done, faile
 /// window only draws `steps`, `noticeKey`, and the buttons.
 public enum AddDeviceState: Equatable, Sendable {
     case waitingForCable(noDataCable: Bool)
+    case choosingDevice([DeviceIdentity])     // several cabled devices still need adding: the user picks
     case waitingForAuthorization(DeviceIdentity, needsUnlock: Bool)
     case enablingWiFi(DeviceIdentity)
     case waitingForUnplug(DeviceIdentity)
@@ -30,6 +31,7 @@ public enum AddDeviceState: Equatable, Sendable {
 
     public enum Event: Equatable, Sendable {
         case noCableTimeout
+        case choicesOffered([DeviceIdentity])   // the cabled devices that still need the wizard
         case deviceAppeared(DeviceIdentity, alreadyAuthorized: Bool)
         case authorizationPending(needsUnlock: Bool)
         case authorizationGranted
@@ -65,8 +67,10 @@ public enum AddDeviceState: Equatable, Sendable {
         switch (self, event) {
         case (.waitingForCable, .noCableTimeout):
             return .waitingForCable(noDataCable: true)
-        case (.waitingForCable, .deviceAppeared(let d, let authorized)):
+        case (.waitingForCable, .deviceAppeared(let d, let authorized)), (.choosingDevice, .deviceAppeared(let d, let authorized)):
             return authorized ? .enablingWiFi(d) : .waitingForAuthorization(d, needsUnlock: false)
+        case (.waitingForCable, .choicesOffered(let list)), (.choosingDevice, .choicesOffered(let list)):
+            return list.count >= 2 ? .choosingDevice(list) : .waitingForCable(noDataCable: false)
 
         case (.waitingForAuthorization(let d, _), .authorizationPending(let unlock)):
             return .waitingForAuthorization(d, needsUnlock: unlock)
@@ -87,7 +91,7 @@ public enum AddDeviceState: Equatable, Sendable {
         case (.failed(.notAnswering, let d?), .retry): return .verifying(d)
         case (.failed, .retry): return .initial
 
-        case (.waitingForCable, .serviceUnavailable), (.waitingForAuthorization, .serviceUnavailable),
+        case (.waitingForCable, .serviceUnavailable), (.choosingDevice, .serviceUnavailable), (.waitingForAuthorization, .serviceUnavailable),
              (.enablingWiFi, .serviceUnavailable), (.waitingForUnplug, .serviceUnavailable):
             return .failed(.serviceUnavailable, device)
         case (.waitingForCable, .pairingFailed), (.waitingForAuthorization, .pairingFailed),
@@ -103,7 +107,7 @@ public enum AddDeviceState: Equatable, Sendable {
     /// Status of the four steps of the mockup: cable, Autorizza, Wi-Fi on, unplug and check.
     public var steps: [StepStatus] {
         switch self {
-        case .waitingForCable: return [.running, .waiting, .waiting, .waiting]
+        case .waitingForCable, .choosingDevice: return [.running, .waiting, .waiting, .waiting]
         case .waitingForAuthorization: return [.done, .running, .waiting, .waiting]
         case .enablingWiFi: return [.done, .done, .running, .waiting]
         case .waitingForUnplug, .verifying: return [.done, .done, .done, .running]
@@ -124,6 +128,7 @@ public enum AddDeviceState: Equatable, Sendable {
     public var noticeKey: String? {
         switch self {
         case .waitingForCable(let noData): return noData ? "wizard.notice.noDataCable" : nil
+        case .choosingDevice: return "wizard.notice.choose"
         case .waitingForAuthorization(_, let unlock): return unlock ? "wizard.notice.unlock" : nil
         case .waitingForUnplug: return "wizard.notice.unplug"
         case .verifying: return "wizard.notice.verifying"
@@ -147,7 +152,7 @@ public enum AddDeviceState: Equatable, Sendable {
 
     /// Every key the wizard can show, so a test can prove the catalog covers them in both languages.
     public static var allKeys: [String] {
-        ["wizard.notice.noDataCable", "wizard.notice.unlock", "wizard.notice.unplug", "wizard.notice.verifying",
+        ["wizard.notice.noDataCable", "wizard.notice.choose", "wizard.notice.unlock", "wizard.notice.unplug", "wizard.notice.verifying",
          "wizard.notice.done"]
         + [AddDeviceFailure.denied, .trustTimedOut, .cableRemoved, .wifiBlocked, .notAnswering, .serviceUnavailable,
            .pairingFailed].map(noticeKey(for:))

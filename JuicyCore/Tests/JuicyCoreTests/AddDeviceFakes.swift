@@ -26,10 +26,17 @@ final class ScriptedPhone: @unchecked Sendable {
     var rejectEverySession = false         // StartSession answers InvalidHostID even to a fresh pairing
     private(set) var pairedHostIDs: Set<String> = []
     private(set) var requests: [[String: Any]] = []
-    private(set) var wifiEnabled = false
+    private(set) var wifiEnabled: Bool
+    var deviceName = "Test Phone"
     private var pairCalls = 0
 
-    init(pairedHostID: String? = nil) { if let pairedHostID { pairedHostIDs = [pairedHostID] } }
+    init(pairedHostID: String? = nil, wifiEnabled: Bool = false) {
+        self.wifiEnabled = wifiEnabled
+        if let pairedHostID { pairedHostIDs = [pairedHostID] }
+    }
+
+    /// How many times the Wi-Fi flag was written on this phone.
+    var wifiWrites: Int { lock.withLock { requests.filter { $0["Request"] as? String == "SetValue" }.count } }
 
     var pairRequests: [[String: Any]] { lock.withLock { requests.filter { $0["Request"] as? String == "Pair" } } }
     var allRequests: [[String: Any]] { lock.withLock { requests } }
@@ -48,7 +55,7 @@ final class ScriptedPhone: @unchecked Sendable {
                 }
                 if r["Domain"] as? String == LockdownPairing.wirelessDomain { return ok(["Value": wifiEnabled]) }
                 if r["Key"] != nil { return err("MissingValue") }
-                return ok(["Value": ["DeviceName": "Test Phone", "ProductType": "iPhone15,2", "ProductVersion": "27.3",
+                return ok(["Value": ["DeviceName": deviceName, "ProductType": "iPhone15,2", "ProductVersion": "27.3",
                                      "WiFiAddress": "00:00:00:00:00:02"]])
             case "Pair":
                 let step = script(&pairCalls)
@@ -103,6 +110,8 @@ final class FakeUSB: USBDeviceService, @unchecked Sendable {
     private(set) var saved: [(record: NewPairRecord, device: AttachedDevice)] = []
     private(set) var channels: [ScriptedPhoneChannel] = []
     var phone: ScriptedPhone
+    /// Per-UDID phones for tests with several devices on the cable; `phone` answers for any other.
+    var phones: [String: ScriptedPhone] = [:]
     var listError: LockdownError?
     var saveError: LockdownError?
 
@@ -135,7 +144,7 @@ final class FakeUSB: USBDeviceService, @unchecked Sendable {
     }
     func openLockdown(to device: AttachedDevice, total: TimeInterval) async throws -> LockdownChannel {
         guard devices.contains(device) else { throw LockdownError.unreachable }
-        return lock.withLock { let c = phone.makeChannel(); channels.append(c); return c }
+        return lock.withLock { let c = (phones[device.udid] ?? phone).makeChannel(); channels.append(c); return c }
     }
 }
 

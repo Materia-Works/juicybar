@@ -79,6 +79,15 @@ final class AddDeviceStateTests: XCTestCase {
         XCTAssertEqual(AddDeviceState.verifying(phone).reduce(.authorizationGranted), .verifying(phone))
     }
 
+    func testSeveralCandidatesAskTheUserAndOneOrNoneGoBackToWaiting() {
+        let other = DeviceIdentity(udid: "U2", name: "iPad", deviceClass: "iPad", productVersion: "27.3")
+        let choosing = AddDeviceState.initial.reduce(.choicesOffered([phone, other]))
+        XCTAssertEqual(choosing, .choosingDevice([phone, other]))
+        XCTAssertEqual(choosing.reduce(.deviceAppeared(other, alreadyAuthorized: false)), .waitingForAuthorization(other, needsUnlock: false))
+        XCTAssertEqual(choosing.reduce(.choicesOffered([])), .waitingForCable(noDataCable: false))
+        XCTAssertEqual(choosing.reduce(.cancel), .cancelled)
+    }
+
     func testStepsTrackProgress() {
         XCTAssertEqual(AddDeviceState.initial.steps, [.running, .waiting, .waiting, .waiting])
         XCTAssertEqual(AddDeviceState.waitingForAuthorization(phone, needsUnlock: false).steps, [.done, .running, .waiting, .waiting])

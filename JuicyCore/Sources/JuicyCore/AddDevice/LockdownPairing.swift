@@ -66,9 +66,29 @@ enum LockdownPairing {
         }
     }
 
-    /// Turns on Wi-Fi access over a paired session and checks the device took it. Throws `.notPaired` when
-    /// the device does not recognise the record, `.refused(reason)` when it will not allow the setting.
+    /// Read-only: is Wi-Fi access already on for this paired device? Opens and closes its own session.
+    /// Throws `.notPaired` when the device does not recognise the record.
+    static func wifiConnectionsEnabled(over channel: LockdownChannel, record: PairRecord) async throws -> Bool {
+        let sid = try await openSession(over: channel, record: record)
+        let enabled = try await readFlag(channel)
+        if let sid { _ = try? await LockdownReader.ask(channel, "StopSession", ["SessionID": sid]) }
+        return enabled
+    }
+
+    /// Turns on Wi-Fi access over a paired session and checks the device took it. A device that already has
+    /// it on is never written to. Throws `.notPaired` when the device does not recognise the record,
+    /// `.refused(reason)` when it will not allow the setting.
     static func enableWiFi(over channel: LockdownChannel, record: PairRecord) async throws {
+        let sid = try await openSession(over: channel, record: record)
+        if try await !readFlag(channel) {
+            _ = try await LockdownReader.ask(channel, "SetValue",
+                                             ["Domain": wirelessDomain, "Key": wifiKey, "Value": true])
+            guard try await readFlag(channel) else { throw LockdownError.refused("EnableWifiConnectionsNotApplied") }
+        }
+        if let sid { _ = try? await LockdownReader.ask(channel, "StopSession", ["SessionID": sid]) }
+    }
+
+    private static func openSession(over channel: LockdownChannel, record: PairRecord) async throws -> String? {
         let type = try await LockdownReader.ask(channel, "QueryType")
         guard type["Type"] as? String == "com.apple.mobile.lockdown" else { throw LockdownError.malformedReply("not lockdownd") }
         let session: [String: Any]
@@ -79,13 +99,11 @@ enum LockdownPairing {
             throw LockdownError.notPaired
         }
         if session["EnableSessionSSL"] as? Bool == true { try await channel.startTLS(using: record) }
+        return session["SessionID"] as? String
+    }
 
-        _ = try await LockdownReader.ask(channel, "SetValue",
-                                         ["Domain": wirelessDomain, "Key": wifiKey, "Value": true])
+    private static func readFlag(_ channel: LockdownChannel) async throws -> Bool {
         let back = try await LockdownReader.ask(channel, "GetValue", ["Domain": wirelessDomain, "Key": wifiKey])
-        guard back["Value"] as? Bool == true else { throw LockdownError.refused("EnableWifiConnectionsNotApplied") }
-        if let sid = session["SessionID"] as? String {
-            _ = try? await LockdownReader.ask(channel, "StopSession", ["SessionID": sid])
-        }
+        return back["Value"] as? Bool == true
     }
 }
