@@ -25,6 +25,18 @@ struct GlassBackground: View {
     }
 }
 
+/// The panel's SwiftUI root: glass inside, `AppearanceSettings` injected OUTSIDE it (after `.background`),
+/// because `GlassBackground` reads it. Shared by the panel and the developer snapshots.
+struct PanelRoot: View {
+    let model: PanelViewModel
+    let appearance: AppearanceSettings
+    var body: some View {
+        PanelView(model: model)
+            .background(GlassBackground())
+            .environmentObject(appearance)
+    }
+}
+
 @MainActor
 final class PanelController {
     private let panel: GlassPanel
@@ -35,10 +47,7 @@ final class PanelController {
     private var appearanceSub: AnyCancellable?
 
     init(viewModel: PanelViewModel, appearance: AppearanceSettings) {
-        let content = PanelView(model: viewModel)
-            .background(GlassBackground())
-            .environmentObject(appearance)   // after .background, so GlassBackground sees it too
-        hosting = NSHostingView(rootView: AnyView(content))
+        hosting = NSHostingView(rootView: AnyView(PanelRoot(model: viewModel, appearance: appearance)))
         hosting.sizingOptions = [.intrinsicContentSize]
 
         let effect = NSVisualEffectView()

@@ -124,6 +124,7 @@ private struct MiniPanel: View {
                     }
                 }
                 .foregroundStyle(theme.text)
+                .frame(height: 20)   // rings and bars rows equally tall, so both option cards match
             }
         }
     }

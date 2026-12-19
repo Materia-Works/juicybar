@@ -145,6 +145,7 @@ private struct DeviceRow: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)   // keeps the ring / percentage at the trailing edge
 
             if row.parts == nil && rings {
                 LevelRing(level: row.level, colour: colour, track: theme.fill2, text: theme.text)

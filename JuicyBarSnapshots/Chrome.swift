@@ -60,12 +60,10 @@ enum Chrome {
         return stage(root, dark: dark)
     }
 
-    /// The menu-bar panel, wrapped exactly as `PanelController` wraps it (glass inside, environment outside).
+    /// The menu-bar panel through the app's own `PanelRoot`, with the stand-in blur behind it.
     static func panel(_ appearance: AppearanceSettings, model: PanelViewModel, dark: Bool) -> AnyView {
-        let root = PanelView(model: model)
-            .background(GlassBackground())
+        let root = PanelRoot(model: model, appearance: appearance)
             .background(BlurStandIn(dark: dark))
-            .environmentObject(appearance)
             .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
             .shadow(color: .black.opacity(dark ? 0.6 : 0.3), radius: 24, y: 12)
         return stage(root, dark: dark)

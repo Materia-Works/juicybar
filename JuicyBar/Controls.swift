@@ -79,3 +79,42 @@ struct ThemedField: ViewModifier {
 extension View {
     func themedField(_ theme: Theme, focused: Bool) -> some View { modifier(ThemedField(theme: theme, focused: focused)) }
 }
+
+/// An accent-coloured slider (the AppKit one ignores the app accent): a 6 pt track, the accent gradient up to
+/// a white knob. Drag or use the accessibility increment/decrement; the value moves in whole steps.
+struct ThemedSlider: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    let theme: Theme
+    private let knob: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { geo in
+            let span = max(geo.size.width - knob, 1)
+            let fraction = CGFloat(value - range.lowerBound) / CGFloat(range.upperBound - range.lowerBound)
+            ZStack(alignment: .leading) {
+                Capsule().fill(theme.fill2).frame(height: 6)
+                Capsule().fill(theme.accentGradient).frame(width: knob / 2 + span * fraction, height: 6)
+                Circle().fill(.white).frame(width: knob, height: knob)
+                    .shadow(color: .black.opacity(0.3), radius: 1.5, y: 1)
+                    .offset(x: span * fraction)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+                let f = min(max((g.location.x - knob / 2) / span, 0), 1)
+                value = range.lowerBound + Int((f * CGFloat(range.upperBound - range.lowerBound)).rounded())
+            })
+        }
+        .frame(height: 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityValue(Text(verbatim: "\(value)"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(value + 1, range.upperBound)
+            case .decrement: value = max(value - 1, range.lowerBound)
+            @unknown default: break
+            }
+        }
+    }
+}

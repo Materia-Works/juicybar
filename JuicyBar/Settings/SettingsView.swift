@@ -113,10 +113,7 @@ private struct GeneralPane: View {
             SettingsGroup(title: "settings.general.group.alerts", theme: theme) {
                 SettingsRow(title: "settings.threshold.title", detail: "settings.threshold.detail", theme: theme) {
                     HStack(spacing: 10) {
-                        Slider(value: Binding(get: { Double(settings.threshold) },
-                                              set: { settings.threshold = Int($0.rounded()) }),
-                               in: Double(AppSettings.thresholdRange.lowerBound)...Double(AppSettings.thresholdRange.upperBound),
-                               step: 1)
+                        ThemedSlider(value: $settings.threshold, range: AppSettings.thresholdRange, theme: theme)
                             .frame(width: 160)
                         Text("\(settings.threshold)%")
                             .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())

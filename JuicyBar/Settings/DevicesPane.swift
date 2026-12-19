@@ -73,7 +73,7 @@ struct DevicesPane: View {
 }
 
 /// One Dispositivo (mockup `.prow` of section 6). Fixed columns, so every row lines up:
-/// tile 34 | name field (grows) | status 170 | switch 34.
+/// tile 34 | name field (grows) | status 150 | switch 34.
 private struct DeviceRow: View {
     let device: KnownDevice
     let preferences: DevicePreferences
@@ -110,7 +110,7 @@ private struct DeviceRow: View {
                 Text(verbatim: device.isHidden ? String(localized: "settings.devices.hidden") : ContactText.status(device, now: now))
                     .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
             }
-            .frame(width: 170, alignment: .leading)
+            .frame(width: 150, alignment: .leading)
             Toggle("", isOn: Binding(get: { !device.isHidden }, set: { preferences.setHidden(!$0, for: device.id) }))
                 .toggleStyle(.themed(theme)).labelsHidden()
                 .accessibilityLabel(Text("settings.devices.visible"))
