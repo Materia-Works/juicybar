@@ -9,11 +9,16 @@ final class AddDeviceCoordinator: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var model: AddDeviceModel?
     private var watcher: NewDeviceWatcher?
+    /// Asked before a cabled never-seen device opens the wizard by itself (false while Welcome is open).
+    var canAutoOpen: () -> Bool = { true }
 
     /// Starts watching the cable: a never-seen iPhone/iPad opens the wizard.
     func startWatching() {
         let watcher = NewDeviceWatcher { [weak self] device in
-            Task { @MainActor in self?.show(preferring: device.udid) }
+            Task { @MainActor in
+                guard self?.canAutoOpen() ?? false else { return }
+                self?.show(preferring: device.udid)
+            }
         }
         self.watcher = watcher
         watcher.start()

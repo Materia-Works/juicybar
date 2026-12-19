@@ -39,12 +39,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let addDevice = AddDeviceCoordinator()
     private lazy var alerts = SogliaAlertController(settings: settings, notifier: SystemLowBatteryNotifier())
     private var settingsObservers: [AnyCancellable] = []
+    private lazy var welcome = WelcomeCoordinator(gate: WelcomeGate(store: UserDefaults.standard),
+                                                  openWizard: { [weak self] in self?.addDevice.show() })
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         viewModel.onRefresh = { [weak self] in self?.refresh() }
         viewModel.onSettings = { [weak self] in self?.panel.close(); self?.settingsWindow.show() }
         viewModel.onQuit = { NSApp.terminate(nil) }
         viewModel.onAddDevice = { [weak self] in self?.addDevice.show() }
+        addDevice.canAutoOpen = { [weak self] in self?.welcome.gate.allowsAutoOpenWizard ?? true }
         addDevice.startWatching()
         panel = PanelController(viewModel: viewModel)
         launchAtLogin.applyDefaultOnce(settings.consumeFirstLaunch())
@@ -70,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.publish()
         }
 
+        welcome.showIfFirstLaunch()
         publish()   // Ultima lettura of known devices, before the first sweep
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
