@@ -13,25 +13,33 @@ struct AccessoryBatterySource: BatterySource {
                                    at: now)
     }
 
-    /// Property dictionaries of every registry entry that has a battery level.
+    /// Property dictionaries of every registry entry that has a battery level. The walk is redone if the
+    /// registry changed under it (see `RegistryWalk`).
     private static func registryEntries() -> [[String: Any]] {
         var iterator: io_iterator_t = 0
         guard IORegistryCreateIterator(kIOMainPortDefault, kIOServicePlane,
                                        IOOptionBits(kIORegistryIterateRecursively), &iterator) == KERN_SUCCESS
         else { return [] }
         defer { IOObjectRelease(iterator) }
-        var result: [[String: Any]] = []
-        while case let entry = IOIteratorNext(iterator), entry != 0 {
-            defer { IOObjectRelease(entry) }
-            guard let battery = IORegistryEntryCreateCFProperty(entry, "BatteryPercent" as CFString,
-                                                                kCFAllocatorDefault, 0) else { continue }
-            battery.release()
-            var props: Unmanaged<CFMutableDictionary>?
-            if IORegistryEntryCreateCFProperties(entry, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
-               let dict = props?.takeRetainedValue() as? [String: Any] {
-                result.append(dict)
-            }
-        }
-        return result
+        let entries: [[String: Any]?] = RegistryWalk.collect(
+            next: {
+                let entry = IOIteratorNext(iterator)
+                guard entry != 0 else { return nil }
+                defer { IOObjectRelease(entry) }
+                return .some(batteryProperties(of: entry))
+            },
+            isValid: { IOIteratorIsValid(iterator) != 0 },
+            reset: { IOIteratorReset(iterator) })
+        return entries.compactMap { $0 }
+    }
+
+    /// The entry's properties if it publishes `BatteryPercent`, else nil.
+    private static func batteryProperties(of entry: io_registry_entry_t) -> [String: Any]? {
+        guard let battery = IORegistryEntryCreateCFProperty(entry, "BatteryPercent" as CFString,
+                                                            kCFAllocatorDefault, 0) else { return nil }
+        battery.release()
+        var props: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(entry, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS else { return nil }
+        return props?.takeRetainedValue() as? [String: Any]
     }
 }

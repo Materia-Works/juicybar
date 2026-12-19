@@ -52,6 +52,9 @@ final class PanelController {
     private var closedAt = Date.distantPast
 
     private var appearanceSub: AnyCancellable?
+    private var contentSub: AnyCancellable?
+    /// Top edge and status-item centre the open panel hangs from, so a resize grows it downwards only.
+    private var anchor: (top: CGFloat, midX: CGFloat)?
 
     init(viewModel: PanelViewModel, appearance: AppearanceSettings) {
         hosting = NSHostingView(rootView: AnyView(PanelRoot(model: viewModel, appearance: appearance)))
@@ -88,6 +91,11 @@ final class PanelController {
 
         // Theme applies live; auto (nil) follows the system.
         appearanceSub = appearance.$theme.sink { [weak panel] in panel?.appearance = $0.nsAppearance }
+        // Rows arrive while the panel is open (each source publishes as it answers) and Aspetto can change
+        // the density: refit after SwiftUI has applied the change (`objectWillChange` fires before it).
+        contentSub = viewModel.objectWillChange.merge(with: appearance.objectWillChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.fitToContent() } }
 
         NotificationCenter.default.addObserver(
             forName: NSWindow.didResignKeyNotification, object: panel, queue: .main
@@ -105,18 +113,30 @@ final class PanelController {
 
     func show(below button: NSStatusBarButton) {
         guard let window = button.window else { return }
-        let size = hosting.fittingSize
-        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
-        var x = anchor.midX - size.width / 2
-        if let screen = window.screen {
-            x = min(max(x, screen.visibleFrame.minX + 8), screen.visibleFrame.maxX - size.width - 8)
-        }
-        panel.setFrame(NSRect(x: x, y: anchor.minY - 8 - size.height, width: size.width, height: size.height),
-                       display: true)
+        let item = window.convertToScreen(button.convert(button.bounds, to: nil))
+        anchor = (top: item.minY - 8, midX: item.midX)
+        place(on: window.screen)
         panel.makeKeyAndOrderFront(nil)
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
         }
+    }
+
+    /// Sizes the panel to its content, hanging from `anchor`, kept inside the screen horizontally.
+    private func place(on screen: NSScreen?) {
+        guard let anchor else { return }
+        let size = hosting.fittingSize
+        var x = anchor.midX - size.width / 2
+        if let screen {
+            x = min(max(x, screen.visibleFrame.minX + 8), screen.visibleFrame.maxX - size.width - 8)
+        }
+        panel.setFrame(NSRect(x: x, y: anchor.top - size.height, width: size.width, height: size.height),
+                       display: true)
+    }
+
+    private func fitToContent() {
+        guard panel.isVisible, hosting.fittingSize != panel.frame.size else { return }
+        place(on: panel.screen)
     }
 
     func close() {

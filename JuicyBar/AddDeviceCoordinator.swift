@@ -13,6 +13,8 @@ final class AddDeviceCoordinator: NSObject, NSWindowDelegate {
     private var watcher: NewDeviceWatcher?
     /// Asked before a cabled never-seen device opens the wizard by itself (false while Welcome is open).
     var canAutoOpen: () -> Bool = { true }
+    /// A device just added (its UDID): read it at once instead of waiting for the next sweep.
+    var onDeviceAdded: (String) -> Void = { _ in }
 
     init(appearance: AppearanceSettings) { self.appearance = appearance }
 
@@ -36,6 +38,7 @@ final class AddDeviceCoordinator: NSObject, NSWindowDelegate {
         }
         let model = AddDeviceModel()
         model.onClose = { [weak self] in self?.window?.close() }
+        model.onDone = { [weak self] udid in self?.onDeviceAdded(udid) }
         let glass = GlassWindow(title: String(localized: "wizard.title"), appearance: appearance) {
             AddDeviceView(model: model)
         }
