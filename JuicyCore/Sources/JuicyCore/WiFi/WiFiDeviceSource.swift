@@ -28,7 +28,7 @@ public struct WiFiTimings: Sendable {
 /// know, never from the advertised (possibly private, rotating) Wi-Fi MAC. Adverts that match none of
 /// our records are not even contacted. Pair records are fetched at the start of a sweep, held in local
 /// variables, and gone when the sweep returns.
-public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
+public final class WiFiDeviceSource: BatterySource, TargetedBatterySource, @unchecked Sendable {
     private let browser: MobdevBrowsing
     private let connector: LockdownConnecting
     private let records: PairRecordProviding
@@ -66,7 +66,19 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
     /// Emits each device as soon as its own reading completes, announced and direct alike, so a device
     /// that answers is never held back by one that is still timing out.
     public func readings(at now: Date, emit: @escaping @Sendable ([Reading]) async -> Void) async {
-        let credentials = await loadCredentials()
+        await sweep(at: now, only: nil, emit: emit)
+    }
+
+    /// A read of just these devices (`device.<UDID>` ids), e.g. an iPhone used as Continuity Camera.
+    public func readings(at now: Date, onlySourceIDs ids: Set<String>,
+                         emit: @escaping @Sendable ([Reading]) async -> Void) async {
+        let prefix = "device."
+        await sweep(at: now, only: Set(ids.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }), emit: emit)
+    }
+
+    private func sweep(at now: Date, only: Set<String>?,
+                       emit: @escaping @Sendable ([Reading]) async -> Void) async {
+        let credentials = await loadCredentials(only: only)
         guard !credentials.isEmpty else { return }
 
         // Announced devices: the advert's authTag says which of our records it accepts.
@@ -109,9 +121,9 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
                             isCharging: b.isCharging, symbol: Self.symbol(for: b.deviceClass), timestamp: now)])
     }
 
-    private func loadCredentials() async -> [String: PairRecord] {
+    private func loadCredentials(only: Set<String>?) async -> [String: PairRecord] {
         var out: [String: PairRecord] = [:]
-        for udid in await known.knownUDIDs() {
+        for udid in await known.knownUDIDs() where only?.contains(udid) ?? true {
             if let record = try? await records.pairRecord(forUDID: udid) { out[udid] = record }
         }
         return out

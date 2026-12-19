@@ -59,6 +59,12 @@ public extension BatterySource {
     }
 }
 
+/// A source that can also read just some of its devices, by `sourceID`, without a full sweep.
+public protocol TargetedBatterySource: BatterySource {
+    func readings(at now: Date, onlySourceIDs ids: Set<String>,
+                  emit: @escaping @Sendable ([Reading]) async -> Void) async
+}
+
 /// Injectable time, so tests control "now".
 public protocol ModelClock: Sendable {
     var now: Date { get }

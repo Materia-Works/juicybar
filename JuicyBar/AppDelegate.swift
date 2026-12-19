@@ -37,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                  addDevice: { [weak self] in self?.addDevice.show() }))
     private var preferencesSub: AnyCancellable?
     private var timer: Timer?
+    private var cameraTimer: Timer?
+    private lazy var cameraBoost = ContinuityCameraBoost(monitor: AVCameraMonitor(), target: battery)
     private let addDevice = AddDeviceCoordinator()
     private lazy var alerts = SogliaAlertController(settings: settings, notifier: SystemLowBatteryNotifier())
     private var settingsObservers: [AnyCancellable] = []
@@ -79,6 +81,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
+        }
+        startCameraBoost()
+    }
+
+    /// Every 10 s: is an iPhone in use as Continuity Camera? If so it is read once a minute.
+    private func startCameraBoost() {
+        cameraTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                Task { [weak self] in
+                    guard let self else { return }
+                    await cameraBoost.tick { @MainActor [weak self] in self?.publish() }
+                }
+            }
         }
     }
 

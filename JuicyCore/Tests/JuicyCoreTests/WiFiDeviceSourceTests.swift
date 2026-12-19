@@ -68,6 +68,13 @@ private func announcement(_ instance: String, host: String, pairedWith hostIDs: 
                        authTags: hostIDs.map { MobdevAuthTag.tag(hostID: $0, identifier: identifier) })
 }
 
+private final class Box: @unchecked Sendable {
+    private let lock = NSLock()
+    private var all: [Reading] = []
+    func add(_ r: [Reading]) { lock.withLock { all += r } }
+    var ids: [String] { lock.withLock { all.map(\.sourceID) } }
+}
+
 final class WiFiDeviceSourceTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     private let phoneRecord = Synthetic.record(hostID: "HOST-PHONE")
@@ -98,6 +105,14 @@ final class WiFiDeviceSourceTests: XCTestCase {
         XCTAssertEqual(byID["device.UDID-PAD"]?.level, 88)
         XCTAssertEqual(byID["device.UDID-PAD"]?.symbol, "ipad")
         XCTAssertTrue(readings.allSatisfy { $0.kind == .device && $0.timestamp == t0 })
+    }
+
+    func testTargetedReadContactsAndReturnsOnlyTheNamedDevice() async {
+        let net = standardNetwork()
+        let collected = Box()
+        await makeSource(net).readings(at: t0, onlySourceIDs: ["device.UDID-PHONE"]) { collected.add($0) }
+        XCTAssertEqual(collected.ids, ["device.UDID-PHONE"])
+        XCTAssertEqual(net.connectedHosts, ["10.0.0.5"], "the iPad is never contacted")
     }
 
     /// Private Wi-Fi address: the advert's instance/MAC is meaningless, the authTag picks the record.
