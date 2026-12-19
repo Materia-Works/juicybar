@@ -106,8 +106,14 @@ private struct GeneralPane: View {
             SettingsGroup(title: "settings.general.group.startup", theme: theme) {
                 SettingsRow(title: "settings.launchAtLogin.title", detail: launchAtLogin.needsAttention
                             ? "settings.launchAtLogin.attention" : "settings.launchAtLogin.detail", theme: theme) {
-                    Toggle("", isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
-                        .toggleStyle(.themed(theme)).labelsHidden()
+                    HStack(spacing: 10) {
+                        if launchAtLogin.needsAttention {
+                            Button(action: launchAtLogin.openLoginItems) { Text("welcome.openSettings") }
+                                .buttonStyle(.themed(theme, size: .small))
+                        }
+                        Toggle("", isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
+                            .toggleStyle(.themed(theme)).labelsHidden()
+                    }
                 }
             }
             SettingsGroup(title: "settings.general.group.alerts", theme: theme) {
