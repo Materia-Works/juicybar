@@ -34,13 +34,16 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
     private let records: PairRecordProviding
     private let known: KnownDeviceListing
     private let timings: WiFiTimings
+    private let diagnostics: DeviceDiagnostics?
     private let lock = NSLock()
     /// UDID -> last host that answered (memory only). Measured 2026-12-18: a sleeping phone sometimes
     /// still answers there although it stopped announcing (work iPhone: 4 direct hits in 19 misses).
     private var lastAddress: [String: String] = [:]
 
     public init(browser: MobdevBrowsing, connector: LockdownConnecting, records: PairRecordProviding,
-                known: KnownDeviceListing, timings: WiFiTimings = WiFiTimings()) {
+                known: KnownDeviceListing, timings: WiFiTimings = WiFiTimings(),
+                diagnostics: DeviceDiagnostics? = nil) {
+        self.diagnostics = diagnostics
         self.browser = browser
         self.connector = connector
         self.records = records
@@ -49,9 +52,9 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
     }
 
     /// The production wiring.
-    public static func makeDefault() -> WiFiDeviceSource {
+    public static func makeDefault(diagnostics: DeviceDiagnostics? = nil) -> WiFiDeviceSource {
         WiFiDeviceSource(browser: BonjourMobdevBrowser(), connector: SocketLockdownConnector(),
-                         records: UsbmuxdPairRecords(), known: KnownDevices.makeDefault())
+                         records: UsbmuxdPairRecords(), known: KnownDevices.makeDefault(), diagnostics: diagnostics)
     }
 
     public func readings(at now: Date) async -> [Reading] {
@@ -77,19 +80,22 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
         // Known devices whose authTag was not seen in the browse: one direct attempt at the last
         // address. A device that announced and then failed already had its attempt(s); no second try.
         let announcedUDIDs = Set(jobs.map(\.udid))
+        for udid in credentials.keys where !announcedUDIDs.contains(udid) && !lock.withLock({ lastAddress[udid] != nil }) {
+            diagnostics?.recordFailure(.notFound, for: "device.\(udid)", at: now)   // not on the network, nothing to try
+        }
         let silent = lock.withLock { lastAddress.filter { !announcedUDIDs.contains($0.key) && credentials[$0.key] != nil } }
 
         // All reads run concurrently and each emits on completion.
         await withTaskGroup(of: Void.self) { group in
             for job in jobs {
                 group.addTask { [self] in
-                    let battery = await read(udid: job.udid, job.announcement.addresses, record: job.record, timings.read, connect: 3)
+                    let battery = await read(udid: job.udid, job.announcement.addresses, record: job.record, timings.read, connect: 3, at: now)
                     await emitReading(battery, udid: job.udid, at: now, emit)
                 }
             }
             for (udid, host) in silent {
                 group.addTask { [self] in
-                    let battery = await read(udid: udid, [host], record: credentials[udid]!, timings.directRead, connect: timings.directConnect)
+                    let battery = await read(udid: udid, [host], record: credentials[udid]!, timings.directRead, connect: timings.directConnect, at: now)
                     await emitReading(battery, udid: udid, at: now, emit)
                 }
             }
@@ -117,17 +123,20 @@ public final class WiFiDeviceSource: BatterySource, @unchecked Sendable {
 
     /// Tries `hosts` in order with one bounded reading each; remembers the host that answered.
     private func read(udid: String, _ hosts: [String], record: PairRecord, _ total: TimeInterval,
-                      connect: TimeInterval) async -> DeviceBattery? {
+                      connect: TimeInterval, at now: Date) async -> DeviceBattery? {
+        var lastError: Error?
         for host in hosts {
-            if let battery = try? await withDeadline(total, { [self] in
-                let channel = try await connector.connect(host: host, connectTimeout: connect, total: total)
-                defer { channel.close() }
-                return try await LockdownReader.readBattery(over: channel, record: record)
-            }) {
+            do {
+                let battery = try await withDeadline(total, { [self] in
+                    let channel = try await connector.connect(host: host, connectTimeout: connect, total: total)
+                    defer { channel.close() }
+                    return try await LockdownReader.readBattery(over: channel, record: record)
+                })
                 lock.withLock { lastAddress[udid] = host }
                 return battery
-            }
+            } catch { lastError = error }
         }
+        diagnostics?.recordFailure(lastError.map(DeviceFailureReason.init) ?? .unreachable, for: "device.\(udid)", at: now)
         return nil
     }
 }

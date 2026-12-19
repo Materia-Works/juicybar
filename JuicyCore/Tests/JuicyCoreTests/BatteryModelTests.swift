@@ -371,3 +371,85 @@ extension BatteryModelTests {
         XCTAssertEqual(ipadRow(model)?.level, 55)
     }
 }
+
+
+// MARK: - Rename, hide, known devices
+
+extension BatteryModelTests {
+    private func phones() -> FakeSource {
+        FakeSource([("device.A", .device, "iPhone di Anna", 80, false), ("device.B", .device, "iPhone di Bea", 60, false),
+                    ("acc.pods", .accessory, "Pods di Luca", 90, false)])
+    }
+
+    private func names(_ model: BatteryModel) -> [String] { model.panelState.groups.flatMap(\.rows).map(\.displayName) }
+
+    func testRenamedDeviceShowsItsCustomNameInThePanelAndKeepsItsOriginalForSettings() async {
+        let prefs = DevicePreferences()
+        let model = BatteryModel(sources: [phones()], clock: FakeClock(now: t0), preferences: prefs)
+        await model.refresh()
+        prefs.setName("Lavoro", for: "device.A", original: "iPhone di Anna")
+        XCTAssertEqual(names(model), ["Lavoro", "iPhone di Bea", "Pods di Luca"], "renamed row is sorted by its new name")
+        let a = model.knownDevices.first { $0.id == "device.A" }
+        XCTAssertEqual(a?.originalName, "iPhone di Anna")
+        XCTAssertEqual(a?.displayName, "Lavoro")
+        prefs.setName("  ", for: "device.A", original: "iPhone di Anna")
+        XCTAssertEqual(names(model), ["iPhone di Anna", "iPhone di Bea", "Pods di Luca"], "blank name restores the original")
+    }
+
+    func testHiddenDeviceLeavesThePanelButStaysInSettingsAndIsGroupDroppedWhenEmpty() async {
+        let prefs = DevicePreferences()
+        let model = BatteryModel(sources: [phones()], clock: FakeClock(now: t0), preferences: prefs)
+        await model.refresh()
+        prefs.setHidden(true, for: "device.A")
+        XCTAssertEqual(names(model), ["iPhone di Bea", "Pods di Luca"])
+        XCTAssertEqual(model.knownDevices.first { $0.id == "device.A" }?.isHidden, true)
+        prefs.setHidden(true, for: "device.B")
+        XCTAssertEqual(model.panelState.groups.map(\.kind), [.accessories])
+        prefs.setHidden(false, for: "device.A")
+        XCTAssertEqual(names(model), ["iPhone di Anna", "Pods di Luca"])
+    }
+
+    func testRenamesAndHiddenFlagsSurviveARestart() async {
+        let disk = MemoryPrefs()
+        let first = DevicePreferences(store: disk)
+        first.setName("Lavoro", for: "device.A", original: "iPhone di Anna")
+        first.setHidden(true, for: "acc.pods")
+        let model = BatteryModel(sources: [phones()], clock: FakeClock(now: t0), preferences: DevicePreferences(store: disk))
+        await model.refresh()
+        XCTAssertEqual(names(model), ["Lavoro", "iPhone di Bea"])
+    }
+
+    func testKnownDevicesListLastContactReachabilityAndAHiddenAccessoryThatLeftTheAir() async {
+        let clock = MutableClock(t0)
+        let source = phones()
+        let prefs = DevicePreferences()
+        let diagnostics = DeviceDiagnostics()
+        let model = BatteryModel(sources: [source], clock: clock, preferences: prefs, diagnostics: diagnostics)
+        await model.refresh()
+        prefs.setHidden(true, for: "acc.pods")
+        source.items.removeLast()                       // the accessory switches off
+        clock.now = t0.addingTimeInterval(3600)
+        diagnostics.recordFailure(.timeout, for: "device.B", at: clock.now)
+        source.items.removeAll { $0.id == "device.B" }
+        await model.refresh()
+        let byID = Dictionary(uniqueKeysWithValues: model.knownDevices.map { ($0.id, $0) })
+        XCTAssertEqual(byID["device.A"]?.lastContact, clock.now)
+        XCTAssertEqual(byID["device.A"]?.isReachable, true)
+        XCTAssertNil(byID["device.A"]?.lastFailure)
+        XCTAssertEqual(byID["device.B"]?.lastContact, t0)
+        XCTAssertEqual(byID["device.B"]?.lastFailure, DeviceFailure(reason: .timeout, at: clock.now))
+        XCTAssertEqual(byID["acc.pods"]?.isHidden, true, "a hidden accessory can still be found to unhide it")
+        XCTAssertEqual(byID["acc.pods"]?.isReachable, false)
+        XCTAssertEqual(byID["acc.pods"]?.lastContact, t0)
+    }
+
+    func testStoredHistoryFeedsKnownDevicesAfterARestart() {
+        let store = MemoryStore()
+        store.saved = [Reading(sourceID: "acc.pods", kind: .accessory, name: "Pods di Luca", level: 90,
+                               isCharging: false, timestamp: t0.addingTimeInterval(-60))]
+        let model = BatteryModel(sources: [], clock: FakeClock(now: t0), store: store)
+        XCTAssertEqual(model.knownDevices.map(\.id), ["acc.pods"])
+        XCTAssertEqual(model.knownDevices.first?.lastContact, t0.addingTimeInterval(-60))
+        XCTAssertEqual(model.panelState, .empty, "an accessory is not restored into the panel")
+    }
+}

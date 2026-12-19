@@ -8,8 +8,10 @@ final class SettingsWindowController {
     private var window: NSWindow?
     private let settings: AppSettings
     private let launchAtLogin: LaunchAtLogin
+    private let devices: SettingsDevices
 
-    init(settings: AppSettings, launchAtLogin: LaunchAtLogin) {
+    init(settings: AppSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices) {
+        self.devices = devices
         self.settings = settings
         self.launchAtLogin = launchAtLogin
     }
@@ -22,7 +24,7 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let root = SettingsView(settings: settings, launchAtLogin: launchAtLogin)
+        let root = SettingsView(settings: settings, launchAtLogin: launchAtLogin, devices: devices)
             .background(GlassBackground(cornerRadius: 0))
             .ignoresSafeArea()
         let hosting = NSHostingView(rootView: root)
