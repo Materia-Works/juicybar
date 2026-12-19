@@ -19,15 +19,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Default cadence: 5 minutes.
     private static let refreshInterval: TimeInterval = 300
 
-    private let battery = BatteryModel(sources: [MacBatterySource(), AccessoryBatterySource(), AirPodsSource(),
-                                                 WiFiDeviceSource.makeDefault()],
-                                         store: FileReadingStore(fileURL: FileReadingStore.defaultURL()))
+    private let devicePreferences = DevicePreferences(store: UserDefaults.standard)
+    private let diagnostics = DeviceDiagnostics()
+    private lazy var battery = BatteryModel(sources: [MacBatterySource(), AccessoryBatterySource(), AirPodsSource(),
+                                                      WiFiDeviceSource.makeDefault(diagnostics: diagnostics)],
+                                            store: FileReadingStore(fileURL: FileReadingStore.defaultURL()),
+                                            preferences: devicePreferences, diagnostics: diagnostics)
     private let viewModel = PanelViewModel()
     private var statusItem: NSStatusItem!
     private var panel: PanelController!
     let settings = AppSettings(store: UserDefaults.standard)
     private let launchAtLogin = LaunchAtLogin()
-    private lazy var settingsWindow = SettingsWindowController(settings: settings, launchAtLogin: launchAtLogin)
+    private lazy var settingsWindow = SettingsWindowController(
+        settings: settings, launchAtLogin: launchAtLogin,
+        devices: SettingsDevices(preferences: devicePreferences, known: { [battery] in battery.knownDevices },
+                                 addDevice: { [weak self] in self?.addDevice.show() }))
+    private var preferencesSub: AnyCancellable?
     private var timer: Timer?
     private let addDevice = AddDeviceCoordinator()
     private lazy var alerts = SogliaAlertController(settings: settings, notifier: SystemLowBatteryNotifier())
@@ -57,6 +64,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.publish() } },
                              settings.$notificationsEnabled.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.publish() } }]
+
+        // A rename or hide shows in the panel at once, not at the next sweep.
+        preferencesSub = devicePreferences.didChange.receive(on: DispatchQueue.main).sink { [weak self] in
+            self?.publish()
+        }
 
         publish()   // Ultima lettura of known devices, before the first sweep
         refresh()

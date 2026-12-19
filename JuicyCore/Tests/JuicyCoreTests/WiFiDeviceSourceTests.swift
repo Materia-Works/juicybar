@@ -74,9 +74,9 @@ final class WiFiDeviceSourceTests: XCTestCase {
     private let padRecord = Synthetic.record(hostID: "HOST-PAD")
 
     private func makeSource(_ net: FakeNetwork, records: [String: PairRecord]? = nil,
-                            timings: WiFiTimings = WiFiTimings()) -> WiFiDeviceSource {
+                            timings: WiFiTimings = WiFiTimings(), diagnostics: DeviceDiagnostics? = nil) -> WiFiDeviceSource {
         let fake = FakeRecords(byUDID: records ?? ["UDID-PHONE": phoneRecord, "UDID-PAD": padRecord])
-        return WiFiDeviceSource(browser: net, connector: net, records: fake, known: fake, timings: timings)
+        return WiFiDeviceSource(browser: net, connector: net, records: fake, known: fake, timings: timings, diagnostics: diagnostics)
     }
 
     private func standardNetwork() -> FakeNetwork {
@@ -126,6 +126,22 @@ final class WiFiDeviceSourceTests: XCTestCase {
         net.announcements = [announcement("a", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
         let readings = await makeSource(net).readings(at: t0)
         XCTAssertEqual(readings, [])
+    }
+
+    func testDiagnosticsRecordWhyEachDeviceFailedAndNothingForOnesThatAnswered() async {
+        let net = FakeNetwork()
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-OTHER", name: "Unpaired", level: 50)   // rejects our record
+        net.announcements = [announcement("a", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
+        let diagnostics = DeviceDiagnostics()
+        _ = await makeSource(net, diagnostics: diagnostics).readings(at: t0)
+        XCTAssertEqual(diagnostics.lastFailure(for: "device.UDID-PHONE"), DeviceFailure(reason: .notPaired, at: t0))
+        XCTAssertEqual(diagnostics.lastFailure(for: "device.UDID-PAD"), DeviceFailure(reason: .notFound, at: t0),
+                       "known but not on the network")
+
+        let ok = DeviceDiagnostics()
+        _ = await makeSource(standardNetwork(), diagnostics: ok).readings(at: t0)
+        XCTAssertNil(ok.lastFailure(for: "device.UDID-PHONE"))
+        XCTAssertNil(ok.lastFailure(for: "device.UDID-PAD"))
     }
 
     func testDeviceThatDoesNotAnswerDoesNotBlockOrSlowTheOthers() async {

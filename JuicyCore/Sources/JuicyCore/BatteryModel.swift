@@ -11,20 +11,28 @@ public final class BatteryModel: @unchecked Sendable {
     private var lastUpdated: Date?
 
     private let store: ReadingStore
+    private let preferences: DevicePreferences
+    private let diagnostics: DeviceDiagnostics
+    private var history: [String: Reading] = [:]   // newest stored Lettura of every device and accessory, for Settings
     private let staleAfter: TimeInterval
 
     /// - Parameters:
     ///   - cadence: how often a fresh Lettura is expected; a row older than `cadence + grace` is stale.
     ///   - store: where every Lettura is kept; the last known Dispositivi are restored from it at start.
     public init(sources: [BatterySource], clock: ModelClock = SystemClock(),
-                store: ReadingStore = NoReadingStore(), cadence: TimeInterval = 300, grace: TimeInterval = 120) {
+                store: ReadingStore = NoReadingStore(), cadence: TimeInterval = 300, grace: TimeInterval = 120,
+                preferences: DevicePreferences = DevicePreferences(), diagnostics: DeviceDiagnostics = DeviceDiagnostics()) {
         self.sources = sources
         self.clock = clock
         self.store = store
+        self.preferences = preferences
+        self.diagnostics = diagnostics
         self.staleAfter = cadence + grace
         // Ultima lettura of every known Dispositivo, shown before the first sweep answers. Only devices:
         // accessories and the Mac report themselves each sweep, and a stored accessory could never be evicted.
-        for r in store.load() where r.kind == .device {
+        let stored = store.load()
+        for r in stored where r.kind != .mac { remember(r) }
+        for r in stored where r.kind == .device {
             if let old = latest[r.sourceID], old.timestamp >= r.timestamp { continue }
             latest[r.sourceID] = r
         }
@@ -65,6 +73,7 @@ public final class BatteryModel: @unchecked Sendable {
                 // A late answer never replaces a newer one.
                 if let old = latest[reading.sourceID], old.timestamp > reading.timestamp { continue }
                 latest[reading.sourceID] = reading
+                if reading.kind != .mac { remember(reading) }
                 origin[reading.sourceID] = index
             }
             lastUpdated = now
@@ -90,17 +99,40 @@ public final class BatteryModel: @unchecked Sendable {
         let now = clock.now
         let groups: [PanelGroup] = PanelGroupKind.allCases.compactMap { kind in
             let rows = latest.values
-                .filter { Self.group(for: $0.kind) == kind }
-                .sorted { ($0.name, $0.sourceID) < ($1.name, $1.sourceID) }
-                .map { r -> PanelRow in
+                .filter { Self.group(for: $0.kind) == kind && !preferences.isHidden($0.sourceID) }
+                .map { ($0, preferences.customName(for: $0.sourceID) ?? $0.name) }
+                .sorted { ($0.1, $0.0.sourceID) < ($1.1, $1.0.sourceID) }
+                .map { r, name -> PanelRow in
                     let age = max(0, now.timeIntervalSince(r.timestamp))
-                    return PanelRow(id: r.sourceID, displayName: r.name, level: r.level,
+                    return PanelRow(id: r.sourceID, displayName: name, level: r.level,
                                     band: ColourBand(level: r.level), isCharging: r.isCharging, symbol: r.symbol,
                                     parts: r.parts, age: age, isStale: age > staleAfter)
                 }
             return rows.isEmpty ? nil : PanelGroup(kind: kind, rows: rows)
         }
         return PanelState(groups: groups, lastUpdated: lastUpdated)
+    }
+
+    /// Every Dispositivo and Accessorio this Mac has a stored Lettura of (hidden ones too), for Settings
+    /// and diagnostics. Sorted by displayed name.
+    public var knownDevices: [KnownDevice] {
+        lock.lock(); defer { lock.unlock() }
+        let now = clock.now
+        var newest = history
+        for r in latest.values where r.kind != .mac { newest[r.sourceID] = r }
+        return newest.values.map { r in
+            let live = latest[r.sourceID] != nil && now.timeIntervalSince(r.timestamp) <= staleAfter
+            let failure = diagnostics.lastFailure(for: r.sourceID).flatMap { $0.at > r.timestamp ? $0 : nil }
+            return KnownDevice(id: r.sourceID, kind: r.kind, originalName: r.name,
+                               customName: preferences.customName(for: r.sourceID),
+                               isHidden: preferences.isHidden(r.sourceID), symbol: r.symbol,
+                               lastContact: r.timestamp, isReachable: live, lastFailure: failure)
+        }.sorted { ($0.displayName, $0.id) < ($1.displayName, $1.id) }
+    }
+
+    private func remember(_ r: Reading) {
+        if let old = history[r.sourceID], old.timestamp >= r.timestamp { return }
+        history[r.sourceID] = r
     }
 
     private static func group(for kind: SourceKind) -> PanelGroupKind {

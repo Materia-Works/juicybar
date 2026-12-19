@@ -33,6 +33,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var launchAtLogin: LaunchAtLogin
+    let devices: SettingsDevices
     @State private var selection: SettingsSection = .general
     @Environment(\.colorScheme) private var scheme
 
@@ -76,6 +77,8 @@ struct SettingsView: View {
         switch selection {
         case .general: GeneralPane(settings: settings, launchAtLogin: launchAtLogin, theme: theme)
         case .notifications: NotificationsPane(settings: settings, theme: theme)
+        case .devices: DevicesPane(devices: devices, theme: theme)
+        case .about: AboutPane(devices: devices, theme: theme)
         default: PlaceholderPane(section: selection, theme: theme)
         }
     }
@@ -141,7 +144,7 @@ private struct PlaceholderPane: View {
 
 // MARK: - Building blocks (mockup .smain / .grp / .card / .prow)
 
-private struct PaneScaffold<Body: View>: View {
+struct PaneScaffold<Body: View>: View {
     let title: LocalizedStringKey
     let lead: LocalizedStringKey
     let theme: Theme
@@ -161,7 +164,7 @@ private struct PaneScaffold<Body: View>: View {
     }
 }
 
-private struct SettingsGroup<Body: View>: View {
+struct SettingsGroup<Body: View>: View {
     let title: LocalizedStringKey
     let theme: Theme
     @ViewBuilder let content: () -> Body
@@ -178,7 +181,7 @@ private struct SettingsGroup<Body: View>: View {
     }
 }
 
-private struct SettingsRow<Control: View>: View {
+struct SettingsRow<Control: View>: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     let theme: Theme
