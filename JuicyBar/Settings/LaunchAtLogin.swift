@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import ServiceManagement
 
 /// Launch at login through SMAppService (public API). The system is the source of truth.
@@ -9,8 +9,21 @@ final class LaunchAtLogin: ObservableObject {
     @Published private(set) var needsAttention = false
 
     private let service = SMAppService.mainApp
+    private var observers: [NSObjectProtocol] = []
 
-    init() { isEnabled = SMAppService.mainApp.status == .enabled }
+    init() {
+        isEnabled = SMAppService.mainApp.status == .enabled
+        // Approval happens in System Settings, outside the app: re-read the status whenever the user comes back.
+        let center = NotificationCenter.default
+        for name in [NSApplication.didBecomeActiveNotification, NSWindow.didBecomeKeyNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+    }
+
+    /// Opens System Settings → General → Login Items, where macOS asks the user to approve the app.
+    func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
 
     func refresh() {
         isEnabled = service.status == .enabled

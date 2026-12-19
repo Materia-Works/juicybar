@@ -45,7 +45,7 @@ private func device(level: Any = 64, charging: Bool = false, plugged: Bool = fal
         "GetValue": ok("GetValue", ["Value": ["DeviceName": "Test Phone", "ProductType": "iPhone99,1"]]),
         "StartSession": ok("StartSession", ["SessionID": "S-1", "EnableSessionSSL": ssl]),
         "GetValue:com.apple.mobile.battery": ok("GetValue", ["Value": [
-            "BatteryCurrentCapacity": level, "IsCharging": charging, "ExternalConnected": plugged]]),
+            "BatteryCurrentCapacity": level, "BatteryIsCharging": charging, "ExternalConnected": plugged]]),
         "StopSession:": ok("StopSession"),
     ])
 }
@@ -73,6 +73,8 @@ final class LockdownClientTests: XCTestCase {
         let charging = try await read(device(charging: true, plugged: true))
         let pluggedFull = try await read(device(level: 100, charging: false, plugged: true))
         let onBattery = try await read(device(charging: false, plugged: false))
+        let chargingOnly = try await read(device(charging: true, plugged: false))
+        XCTAssertTrue(chargingOnly.isCharging, "BatteryIsCharging alone shows the bolt")
         XCTAssertTrue(charging.isCharging)
         XCTAssertTrue(pluggedFull.isCharging, "on power at 100% still shows the bolt, like on the phone")
         XCTAssertFalse(onBattery.isCharging)
