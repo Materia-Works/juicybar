@@ -56,8 +56,9 @@ enum LockdownReader {
         guard let battery, let level = (battery["BatteryCurrentCapacity"] as? NSNumber)?.intValue,
               (0...100).contains(level)
         else { throw LockdownError.malformedReply("no battery level") }
-        // The bolt shows whenever the phone is on power, like on the phone itself.
-        let charging = (battery["IsCharging"] as? Bool ?? false) || (battery["ExternalConnected"] as? Bool ?? false)
+        // The bolt shows whenever the phone is on power, like on the phone itself. The domain's keys are
+        // `BatteryIsCharging` and `ExternalConnected` (as a real iPhone reports them).
+        let charging = (battery["BatteryIsCharging"] as? Bool ?? false) || (battery["ExternalConnected"] as? Bool ?? false)
 
         var name = info["DeviceName"] as? String
         if name == nil {

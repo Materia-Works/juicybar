@@ -22,7 +22,7 @@ private final class FakePhone: LockdownChannel, @unchecked Sendable {
             guard r["HostID"] as? String == acceptedHostID else { return ["Request": request, "Error": "InvalidHostID"] }
             return ["Request": request, "SessionID": "S", "EnableSessionSSL": false]
         case "GetValue":
-            return ["Request": request, "Value": ["BatteryCurrentCapacity": level, "IsCharging": false]]
+            return ["Request": request, "Value": ["BatteryCurrentCapacity": level, "BatteryIsCharging": false]]
         default: return ["Request": request]
         }
     }
