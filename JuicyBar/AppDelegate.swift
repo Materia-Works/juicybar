@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 import JuicyCore
 
 @main
@@ -29,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var settingsWindow = SettingsWindowController(settings: settings, launchAtLogin: launchAtLogin)
     private var timer: Timer?
     private let addDevice = AddDeviceCoordinator()
+    private lazy var alerts = SogliaAlertController(settings: settings, notifier: SystemLowBatteryNotifier())
+    private var settingsObservers: [AnyCancellable] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         viewModel.onRefresh = { [weak self] in self?.refresh() }
@@ -49,7 +52,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.action = #selector(togglePanel)
         }
 
-        viewModel.state = battery.panelState   // Ultima lettura of known devices, before the first sweep
+        // A Soglia or notifications change applies immediately, without waiting for the next sweep.
+        settingsObservers = [settings.$threshold.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.publish() } },
+                             settings.$notificationsEnabled.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.publish() } }]
+
+        publish()   // Ultima lettura of known devices, before the first sweep
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
@@ -61,10 +70,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.toggle(below: button)
     }
 
+    /// Pushes the current panel state to the panel and runs the below-Soglia rules on it.
+    private func publish() {
+        let state = battery.panelState
+        viewModel.state = state
+        applyMenuBar(alerts.update(state))
+    }
+
+    private func applyMenuBar(_ state: MenuBarState) {
+        guard let button = statusItem?.button else { return }
+        switch state {
+        case .neutral:
+            let image = NSImage(systemSymbolName: "battery.75percent",
+                                accessibilityDescription: String(localized: "menubar.label"))
+            image?.isTemplate = true
+            button.image = image
+            button.attributedTitle = NSAttributedString(string: "")
+        case .low(let percent):
+            let config = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
+            let image = NSImage(systemSymbolName: "battery.25percent",
+                                accessibilityDescription: String(format: String(localized: "menubar.low"), percent))?
+                .withSymbolConfiguration(config)
+            image?.isTemplate = false
+            button.image = image
+            button.attributedTitle = NSAttributedString(
+                string: " \(percent)%", attributes: [.foregroundColor: NSColor.systemRed,
+                                                   .font: NSFont.menuBarFont(ofSize: 0)])
+        }
+    }
+
     private func refresh() {
-        Task { [battery, viewModel] in
+        Task { [battery, weak self] in
             // Publish as each source finishes: the Mac's own row must not wait for the Wi-Fi sweep.
-            await battery.refresh { @MainActor in viewModel.state = battery.panelState }
+            await battery.refresh { @MainActor [weak self] in self?.publish() }
         }
     }
 }

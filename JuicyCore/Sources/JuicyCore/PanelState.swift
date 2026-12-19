@@ -44,4 +44,6 @@ public struct PanelState: Sendable, Equatable {
 
 public enum MenuBarState: Sendable, Equatable {
     case neutral
+    /// Something is below the Soglia: red icon showing the lowest percentage.
+    case low(percent: Int)
 }
