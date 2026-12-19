@@ -29,9 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var panel: PanelController!
     let settings = AppSettings(store: UserDefaults.standard)
+    private let appearance = AppearanceSettings(store: UserDefaults.standard)
     private let launchAtLogin = LaunchAtLogin()
     private lazy var settingsWindow = SettingsWindowController(
-        settings: settings, launchAtLogin: launchAtLogin,
+        settings: settings, appearance: appearance, launchAtLogin: launchAtLogin,
         devices: SettingsDevices(preferences: devicePreferences, known: { [battery] in battery.knownDevices },
                                  addDevice: { [weak self] in self?.addDevice.show() }))
     private var preferencesSub: AnyCancellable?
@@ -49,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         viewModel.onAddDevice = { [weak self] in self?.addDevice.show() }
         addDevice.canAutoOpen = { [weak self] in self?.welcome.gate.allowsAutoOpenWizard ?? true }
         addDevice.startWatching()
-        panel = PanelController(viewModel: viewModel)
+        panel = PanelController(viewModel: viewModel, appearance: appearance)
         launchAtLogin.applyDefaultOnce(settings.consumeFirstLaunch())
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

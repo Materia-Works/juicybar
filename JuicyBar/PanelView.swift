@@ -13,8 +13,10 @@ final class PanelViewModel: ObservableObject {
 struct PanelView: View {
     @ObservedObject var model: PanelViewModel
     @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var appearance: AppearanceSettings
 
-    private var theme: Theme { Theme(scheme) }
+    private var theme: Theme { Theme(scheme, accent: appearance.accent) }
+    private var compact: Bool { !appearance.density.showsSubtitle }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,9 +34,9 @@ struct PanelView: View {
                 Text(Self.title(group.kind))
                     .font(.system(size: 11, weight: .bold)).tracking(1)
                     .textCase(.uppercase).foregroundStyle(theme.text2)
-                    .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 4)
+                    .padding(.horizontal, 10).padding(.top, compact ? 7 : 10).padding(.bottom, compact ? 2 : 4)
                 ForEach(group.rows) { row in
-                    DeviceRow(row: row, theme: theme)
+                    DeviceRow(row: row, theme: theme, rings: appearance.indicator == .rings, compact: compact)
                 }
             }
             footer
@@ -86,7 +88,7 @@ private struct IconButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13))
-                .foregroundStyle(theme.text2)
+                .foregroundStyle(hovering ? theme.accent : theme.text2)
                 .frame(width: 26, height: 26)
                 .background(RoundedRectangle(cornerRadius: 7).fill(hovering ? theme.hover : .clear))
         }
@@ -100,6 +102,8 @@ private struct IconButton: View {
 private struct DeviceRow: View {
     let row: PanelRow
     let theme: Theme
+    var rings = false
+    var compact = false
 
     var body: some View {
         let colour = theme.band(row.band)
@@ -108,9 +112,9 @@ private struct DeviceRow: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.tile)
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(theme.tileLine, lineWidth: 0.5)
-                Image(systemName: row.parts != nil ? "airpods" : (row.symbol ?? "laptopcomputer")).font(.system(size: 15)).foregroundStyle(theme.text)
+                Image(systemName: row.parts != nil ? "airpods" : (row.symbol ?? "laptopcomputer")).font(.system(size: compact ? 12 : 15)).foregroundStyle(theme.text)
             }
-            .frame(width: 32, height: 32)
+            .frame(width: compact ? 24 : 32, height: compact ? 24 : 32)
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
@@ -124,8 +128,11 @@ private struct DeviceRow: View {
                 if let parts = row.parts {
                     AirPodsParts(parts: parts, theme: theme)
                 } else {
-                    subtitle
-                        .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 1)
+                    if !compact {
+                        subtitle
+                            .font(.system(size: 11.5)).foregroundStyle(theme.text2).padding(.top, 1)
+                    }
+                    if !rings {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(theme.fill2)
@@ -133,18 +140,21 @@ private struct DeviceRow: View {
                                 .frame(width: geo.size.width * CGFloat(row.level) / 100)
                         }
                     }
-                    .frame(height: 6).padding(.top, 5)
+                    .frame(height: 6).padding(.top, compact ? 3 : 5)
+                    }
                 }
             }
 
-            if row.parts == nil {
+            if row.parts == nil && rings {
+                LevelRing(level: row.level, colour: colour, track: theme.fill2, text: theme.text)
+            } else if row.parts == nil {
                 Text("\(row.level)%")
                     .font(.system(size: 14, weight: .heavy, design: .rounded).monospacedDigit())
                     .foregroundStyle(row.band == .bad ? colour : theme.text)
                     .frame(minWidth: 44, alignment: .trailing)
             }
         }
-        .padding(.horizontal, 8).padding(.vertical, 7)
+        .padding(.horizontal, 8).padding(.vertical, compact ? 4 : 7)
         .opacity(row.isStale ? 0.5 : 1)
     }
 
@@ -176,5 +186,27 @@ private struct AirPodsParts: View {
             Text(label)
             Text(value.map(String.init) ?? "-").fontWeight(.bold).foregroundStyle(theme.text)
         }
+    }
+}
+
+/// Ring indicator (mockup `.ringwrap`): 30 pt, status colour arc over a track, the level inside.
+private struct LevelRing: View {
+    let level: Int
+    let colour: Color
+    let track: Color
+    let text: Color
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(track, lineWidth: 4)
+            Circle().trim(from: 0, to: CGFloat(level) / 100)
+                .stroke(colour, style: StrokeStyle(lineWidth: 4, lineCap: .butt))
+                .rotationEffect(.degrees(-90))
+            Text("\(level)").font(.system(size: 9.5, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(text)
+        }
+        .frame(width: 30, height: 30)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(level)%"))
     }
 }
