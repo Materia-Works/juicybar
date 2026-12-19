@@ -1,11 +1,23 @@
 import SwiftUI
+import AppKit
 import JuicyCore
 
 /// Visual tokens from docs/mockup/index.html (light/dark variables).
 struct Theme {
     let dark: Bool
+    let palette: AccentPalette
 
-    init(_ scheme: ColorScheme) { dark = scheme == .dark }
+    init(_ scheme: ColorScheme, accent: AccentPalette = AppearanceSettings.defaultAccent) {
+        dark = scheme == .dark
+        palette = accent
+    }
+
+    /// The user's accent colour. Never used for the status bands below.
+    var accent: Color { c(palette.solid(dark: dark)) }
+    var accentGradient: LinearGradient {
+        let g = palette.gradient
+        return LinearGradient(colors: [c(g.start), c(g.end)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     private func c(_ hex: UInt32, _ a: Double = 1) -> Color {
         Color(.sRGB, red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255,
@@ -34,6 +46,17 @@ struct Theme {
         case (.ok, true): return c(0x3ddcaa)
         case (.warn, true): return c(0xffbf5e)
         case (.bad, true): return c(0xff7b90)
+        }
+    }
+}
+
+extension ThemeChoice {
+    /// nil = follow the system ("Automatico").
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        case .auto: return nil
         }
     }
 }

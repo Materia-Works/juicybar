@@ -32,12 +32,13 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject var appearance: AppearanceSettings
     @ObservedObject var launchAtLogin: LaunchAtLogin
     let devices: SettingsDevices
     @State private var selection: SettingsSection = .general
     @Environment(\.colorScheme) private var scheme
 
-    private var theme: Theme { Theme(scheme) }
+    private var theme: Theme { Theme(scheme, accent: appearance.accent) }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -46,6 +47,7 @@ struct SettingsView: View {
             ScrollView { content.padding(.top, 52).padding(.horizontal, 28).padding(.bottom, 24) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .tint(theme.accent)
         .frame(minWidth: 780, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
     }
 
@@ -61,7 +63,7 @@ struct SettingsView: View {
                     .foregroundStyle(theme.text)
                     .padding(.horizontal, 10).padding(.vertical, 7)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(selection == section ? Color.accentColor.opacity(0.22) : .clear))
+                        .fill(selection == section ? theme.accent.opacity(0.22) : .clear))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -77,6 +79,7 @@ struct SettingsView: View {
         switch selection {
         case .general: GeneralPane(settings: settings, launchAtLogin: launchAtLogin, theme: theme)
         case .notifications: NotificationsPane(settings: settings, theme: theme)
+        case .appearance: AppearancePane(appearance: appearance, theme: theme)
         case .devices: DevicesPane(devices: devices, theme: theme)
         case .about: AboutPane(devices: devices, theme: theme)
         default: PlaceholderPane(section: selection, theme: theme)

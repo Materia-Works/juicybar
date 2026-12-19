@@ -1,5 +1,7 @@
 import AppKit
 import SwiftUI
+import Combine
+import JuicyCore
 
 /// Borderless, non-activating panel that can still take key focus (so it can lose it).
 final class GlassPanel: NSPanel {
@@ -11,8 +13,9 @@ final class GlassPanel: NSPanel {
 struct GlassBackground: View {
     var cornerRadius: CGFloat = 30
     @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var appearance: AppearanceSettings
     var body: some View {
-        let theme = Theme(scheme)
+        let theme = Theme(scheme, accent: appearance.accent)
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         ZStack {
             shape.fill(theme.glassTint)
@@ -29,8 +32,11 @@ final class PanelController {
     private var clickMonitor: Any?
     private var closedAt = Date.distantPast
 
-    init(viewModel: PanelViewModel) {
+    private var appearanceSub: AnyCancellable?
+
+    init(viewModel: PanelViewModel, appearance: AppearanceSettings) {
         let content = PanelView(model: viewModel)
+            .environmentObject(appearance)
             .background(GlassBackground())
         hosting = NSHostingView(rootView: AnyView(content))
         hosting.sizingOptions = [.intrinsicContentSize]
@@ -63,6 +69,9 @@ final class PanelController {
             hosting.topAnchor.constraint(equalTo: effect.topAnchor),
             hosting.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
         ])
+
+        // Theme applies live; auto (nil) follows the system.
+        appearanceSub = appearance.$theme.sink { [weak panel] in panel?.appearance = $0.nsAppearance }
 
         NotificationCenter.default.addObserver(
             forName: NSWindow.didResignKeyNotification, object: panel, queue: .main

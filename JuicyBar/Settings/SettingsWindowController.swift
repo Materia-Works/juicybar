@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 import JuicyCore
 
 /// The Settings window: glass chrome like the panel, sidebar on the left (mockup section 5).
@@ -9,10 +10,13 @@ final class SettingsWindowController {
     private let settings: AppSettings
     private let launchAtLogin: LaunchAtLogin
     private let devices: SettingsDevices
+    private let appearance: AppearanceSettings
+    private var appearanceSub: AnyCancellable?
 
-    init(settings: AppSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices) {
+    init(settings: AppSettings, appearance: AppearanceSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices) {
         self.devices = devices
         self.settings = settings
+        self.appearance = appearance
         self.launchAtLogin = launchAtLogin
     }
 
@@ -24,7 +28,8 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let root = SettingsView(settings: settings, launchAtLogin: launchAtLogin, devices: devices)
+        let root = SettingsView(settings: settings, appearance: appearance, launchAtLogin: launchAtLogin, devices: devices)
+            .environmentObject(appearance)
             .background(GlassBackground(cornerRadius: 0))
             .ignoresSafeArea()
         let hosting = NSHostingView(rootView: root)
@@ -50,6 +55,7 @@ final class SettingsWindowController {
         w.isReleasedWhenClosed = false
         w.title = String(localized: "footer.settings")
         w.contentView = effect
+        appearanceSub = appearance.$theme.sink { [weak w] in w?.appearance = $0.nsAppearance }
         w.center()
         return w
     }
