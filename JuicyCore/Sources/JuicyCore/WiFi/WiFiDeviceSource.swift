@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Opens a lockdown channel to a numeric host. Real: a TCP socket. Tests: scripted channels.
 public protocol LockdownConnecting: Sendable {
@@ -79,7 +80,10 @@ public final class WiFiDeviceSource: BatterySource, TargetedBatterySource, @unch
     private func sweep(at now: Date, only: Set<String>?,
                        emit: @escaping @Sendable ([Reading]) async -> Void) async {
         let credentials = await loadCredentials(only: only)
-        guard !credentials.isEmpty else { return }
+        guard !credentials.isEmpty else {
+            JuicyLog.wifi.info("sweep skipped: no usable pair record")
+            return
+        }
 
         // Announced devices: the advert's authTag says which of our records it accepts.
         let announcements = await browser.browse(for: timings.browse)
@@ -92,8 +96,10 @@ public final class WiFiDeviceSource: BatterySource, TargetedBatterySource, @unch
         // Known devices whose authTag was not seen in the browse: one direct attempt at the last
         // address. A device that announced and then failed already had its attempt(s); no second try.
         let announcedUDIDs = Set(jobs.map(\.udid))
+        JuicyLog.wifi.info("sweep: \(credentials.count) pair records, \(announcements.count) adverts seen, \(jobs.count) matched")
         for udid in credentials.keys where !announcedUDIDs.contains(udid) && !lock.withLock({ lastAddress[udid] != nil }) {
             diagnostics?.recordFailure(.notFound, for: "device.\(udid)", at: now)   // not on the network, nothing to try
+            JuicyLog.wifi.info("device \(JuicyLog.tag(udid), privacy: .private): failed (notFound)")
         }
         let silent = lock.withLock { lastAddress.filter { !announcedUDIDs.contains($0.key) && credentials[$0.key] != nil } }
 
@@ -145,10 +151,13 @@ public final class WiFiDeviceSource: BatterySource, TargetedBatterySource, @unch
                     return try await LockdownReader.readBattery(over: channel, record: record)
                 })
                 lock.withLock { lastAddress[udid] = host }
+                JuicyLog.wifi.info("device \(JuicyLog.tag(udid), privacy: .private): read ok")
                 return battery
             } catch { lastError = error }
         }
-        diagnostics?.recordFailure(lastError.map(DeviceFailureReason.init) ?? .unreachable, for: "device.\(udid)", at: now)
+        let reason = lastError.map(DeviceFailureReason.init) ?? .unreachable
+        diagnostics?.recordFailure(reason, for: "device.\(udid)", at: now)
+        JuicyLog.wifi.info("device \(JuicyLog.tag(udid), privacy: .private): failed (\(reason.logName, privacy: .public)) after \(hosts.count) host(s)")
         return nil
     }
 }

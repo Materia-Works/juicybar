@@ -53,6 +53,9 @@ enum Samples {
         KnownDevice(id: "k3", kind: .device, originalName: "Apple Watch di Marta", customName: nil, isHidden: false,
                     symbol: "applewatch", lastContact: now - 7200, isReachable: false,
                     lastFailure: DeviceFailure(reason: .timeout, at: now - 600)),
+        KnownDevice(id: "device.00008110-0000000000AB12CD", kind: .device, originalName: "", customName: nil, isHidden: false,
+                    symbol: nil, lastContact: now - 300, isReachable: false,
+                    lastFailure: DeviceFailure(reason: .unreachable, at: now - 300), neverRead: true),
         KnownDevice(id: "k4", kind: .accessory, originalName: "Marta's AirPods", customName: "AirPods di Marta", isHidden: false,
                     symbol: "airpods", lastContact: now - 30, isReachable: true, lastFailure: nil),
         KnownDevice(id: "k5", kind: .accessory, originalName: "Luca's AirPods", customName: nil, isHidden: true,
@@ -83,11 +86,12 @@ enum Scenes {
         }
     }
 
-    private static func settings(_ section: SettingsSection) -> SnapshotScene {
-        SnapshotScene(name: "settings-\(section.rawValue)") { dark in
+    private static func settings(_ section: SettingsSection, name: String? = nil,
+                                 known: [KnownDevice] = Samples.known) -> SnapshotScene {
+        SnapshotScene(name: name ?? "settings-\(section.rawValue)") { dark in
             let a = appearance(dark: dark)
             let view = SettingsView(settings: AppSettings(store: MemoryStore()), appearance: a, launchAtLogin: LaunchAtLogin(),
-                                    devices: SettingsDevices(preferences: DevicePreferences(store: nil), known: { Samples.known },
+                                    devices: SettingsDevices(preferences: DevicePreferences(store: nil), known: { known },
                                                              addDevice: {}), section: section)
             return Chrome.window(a, dark: dark, size: CGSize(width: 780, height: 520)) { view }
         }
@@ -115,6 +119,7 @@ enum Scenes {
         panel("panel-empty", state: .empty),
         welcome("welcome", .granted, .notDetermined, .notDetermined),
         welcome("welcome-denied", .granted, .requested, .denied),
+        welcome("welcome-network-denied", .granted, .denied, .granted),
         welcome("welcome-all-granted", .granted, .granted, .granted),
         wizard("wizard-1-cable", .initial),
         wizard("wizard-1-cable-nodata", .waitingForCable(noDataCable: true)),
@@ -129,5 +134,8 @@ enum Scenes {
         wizard("wizard-fail-notanswering", .failed(.notAnswering, Samples.phone)),
         wizard("wizard-fail-service", .failed(.serviceUnavailable, nil)),
         wizard("wizard-berry", .waitingForAuthorization(Samples.phone, needsUnlock: false), accent: .berry),
-    ] + SettingsSection.allCases.map(settings)
+    ] + SettingsSection.allCases.map { settings($0) } + [
+        settings(.about, name: "settings-about-unread",
+                 known: [Samples.known[0], Samples.known[3], Samples.known[2]]),
+    ]
 }

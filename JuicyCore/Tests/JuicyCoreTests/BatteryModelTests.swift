@@ -443,6 +443,38 @@ extension BatteryModelTests {
         XCTAssertEqual(byID["acc.pods"]?.lastContact, t0)
     }
 
+    func testDeviceThatFailedBeforeAnyReadingIsKnownAndBecomesNormalAfterItsFirstReading() async {
+        let clock = MutableClock(t0)
+        let source = phones()
+        source.items.removeAll { $0.id == "device.B" }   // B never answers
+        let prefs = DevicePreferences()
+        let diagnostics = DeviceDiagnostics()
+        diagnostics.recordFailure(.unreachable, for: "device.NEW1234", at: t0)
+        let model = BatteryModel(sources: [source], clock: clock, preferences: prefs, diagnostics: diagnostics)
+        await model.refresh()
+        let unread = model.knownDevices.first { $0.id == "device.NEW1234" }
+        XCTAssertEqual(unread?.neverRead, true)
+        XCTAssertEqual(unread?.lastFailure, DeviceFailure(reason: .unreachable, at: t0))
+        XCTAssertEqual(unread?.isReachable, false)
+        XCTAssertEqual(model.knownDevices.last?.id, "device.NEW1234", "a nameless entry sorts after the named ones")
+        XCTAssertFalse(model.panelState.groups.flatMap(\.rows).contains { $0.id == "device.NEW1234" }, "panel stays readings-only")
+
+        prefs.setHidden(true, for: "device.NEW1234")
+        prefs.setName("Mio", for: "device.NEW1234", original: "")
+        let renamed = model.knownDevices.first { $0.id == "device.NEW1234" }
+        XCTAssertEqual(renamed?.isHidden, true, "hide and rename work by id")
+        XCTAssertEqual(renamed?.customName, "Mio")
+
+        source.items.append(("device.NEW1234", .device, "Test Phone", 40, false))
+        clock.now = t0.addingTimeInterval(60)
+        await model.refresh()
+        let read = model.knownDevices.filter { $0.id == "device.NEW1234" }
+        XCTAssertEqual(read.count, 1)
+        XCTAssertEqual(read.first?.neverRead, false)
+        XCTAssertEqual(read.first?.originalName, "Test Phone")
+        XCTAssertNil(read.first?.lastFailure, "the old failure is older than the reading")
+    }
+
     func testStoredHistoryFeedsKnownDevicesAfterARestart() {
         let store = MemoryStore()
         store.saved = [Reading(sourceID: "acc.pods", kind: .accessory, name: "Pods di Luca", level: 90,

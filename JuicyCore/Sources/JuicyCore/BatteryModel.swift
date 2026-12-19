@@ -161,14 +161,22 @@ public final class BatteryModel: @unchecked Sendable {
         let now = clock.now
         var newest = history
         for r in latest.values where r.kind != .mac { newest[r.sourceID] = r }
-        return newest.values.map { r in
+        var list = newest.values.map { r in
             let live = latest[r.sourceID] != nil && now.timeIntervalSince(r.timestamp) <= staleThreshold(r)
             let failure = diagnostics.lastFailure(for: r.sourceID).flatMap { $0.at > r.timestamp ? $0 : nil }
             return KnownDevice(id: r.sourceID, kind: r.kind, originalName: r.name,
                                customName: preferences.customName(for: r.sourceID),
                                isHidden: preferences.isHidden(r.sourceID), symbol: r.symbol,
                                lastContact: r.timestamp, isReachable: live, lastFailure: failure)
-        }.sorted { ($0.displayName, $0.id) < ($1.displayName, $1.id) }
+        }
+        // A Dispositivo that failed before it was ever read has no Lettura, so nothing above lists it.
+        for (id, failure) in diagnostics.allFailures() where id.hasPrefix("device.") && newest[id] == nil {
+            list.append(KnownDevice(id: id, kind: .device, originalName: "", customName: preferences.customName(for: id),
+                                    isHidden: preferences.isHidden(id), symbol: nil, lastContact: failure.at,
+                                    isReachable: false, lastFailure: failure, neverRead: true))
+        }
+        // Devices not read yet have no name: they go last rather than first.
+        return list.sorted { ($0.neverRead ? 1 : 0, $0.displayName, $0.id) < ($1.neverRead ? 1 : 0, $1.displayName, $1.id) }
     }
 
     private func staleThreshold(_ r: Reading) -> TimeInterval {
