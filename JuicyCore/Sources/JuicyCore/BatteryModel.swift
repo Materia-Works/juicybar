@@ -15,12 +15,15 @@ public final class BatteryModel: @unchecked Sendable {
     private let diagnostics: DeviceDiagnostics
     private var history: [String: Reading] = [:]   // newest stored Lettura of every device and accessory, for Settings
     private let staleAfter: TimeInterval
+    private let boostStaleAfter: TimeInterval
+    private var boosted: [String: Date] = [:]   // sourceID -> when its fast cadence began
 
     /// - Parameters:
     ///   - cadence: how often a fresh Lettura is expected; a row older than `cadence + grace` is stale.
     ///   - store: where every Lettura is kept; the last known Dispositivi are restored from it at start.
     public init(sources: [BatterySource], clock: ModelClock = SystemClock(),
                 store: ReadingStore = NoReadingStore(), cadence: TimeInterval = 300, grace: TimeInterval = 120,
+                boostCadence: TimeInterval = ContinuityCameraBoost.defaultInterval,
                 preferences: DevicePreferences = DevicePreferences(), diagnostics: DeviceDiagnostics = DeviceDiagnostics()) {
         self.sources = sources
         self.clock = clock
@@ -28,6 +31,7 @@ public final class BatteryModel: @unchecked Sendable {
         self.preferences = preferences
         self.diagnostics = diagnostics
         self.staleAfter = cadence + grace
+        self.boostStaleAfter = boostCadence + grace
         // Ultima lettura of every known Dispositivo, shown before the first sweep answers. Only devices:
         // accessories and the Mac report themselves each sweep, and a stored accessory could never be evicted.
         let stored = store.load()
@@ -64,6 +68,41 @@ public final class BatteryModel: @unchecked Sendable {
                     if finishSweep(ofSource: index, seen: seen.all) { await onUpdate() }
                 }
             }
+        }
+    }
+
+    /// Reads only these devices (`device.<UDID>` ids), by the sources that support it. Used for the
+    /// Continuity Camera cadence; never evicts anything.
+    public func refreshDevices(_ ids: Set<String>, onUpdate: @escaping @Sendable () async -> Void = {}) async {
+        let now = clock.now
+        await withTaskGroup(of: Void.self) { group in
+            for (index, source) in sources.enumerated() {
+                guard let targeted = source as? TargetedBatterySource else { continue }
+                group.addTask { [self] in
+                    await targeted.readings(at: now, onlySourceIDs: ids) { [self] fresh in
+                        merge(fresh, fromSource: index, at: now)
+                        await onUpdate()
+                    }
+                }
+            }
+        }
+    }
+
+    /// Marks which devices are in use as Continuity Camera. A boosted device is expected every
+    /// `boostCadence`, so a Lettura taken since its boost began goes stale after `boostCadence + grace`;
+    /// until its first fast read lands, and once the boost ends, the normal threshold applies.
+    public func setBoosted(_ ids: Set<String>) {
+        lock.withLock {
+            for id in ids where boosted[id] == nil { boosted[id] = clock.now }
+            boosted = boosted.filter { ids.contains($0.key) }
+        }
+    }
+
+    /// Devices that may be Continuity Cameras: visible iPhones, with the name the phone gave itself.
+    public var cameraCandidates: [CameraCandidate] {
+        lock.withLock {
+            latest.values.filter { $0.kind == .device && $0.symbol == "iphone" && !preferences.isHidden($0.sourceID) }
+                .map { CameraCandidate(sourceID: $0.sourceID, name: $0.name) }
         }
     }
 
@@ -106,7 +145,8 @@ public final class BatteryModel: @unchecked Sendable {
                     let age = max(0, now.timeIntervalSince(r.timestamp))
                     return PanelRow(id: r.sourceID, displayName: name, level: r.level,
                                     band: ColourBand(level: r.level), isCharging: r.isCharging, symbol: r.symbol,
-                                    parts: r.parts, age: age, isStale: age > staleAfter)
+                                    parts: r.parts, age: age, isStale: age > staleThreshold(r),
+                                    isCameraInUse: boosted[r.sourceID] != nil)
                 }
             return rows.isEmpty ? nil : PanelGroup(kind: kind, rows: rows)
         }
@@ -121,13 +161,18 @@ public final class BatteryModel: @unchecked Sendable {
         var newest = history
         for r in latest.values where r.kind != .mac { newest[r.sourceID] = r }
         return newest.values.map { r in
-            let live = latest[r.sourceID] != nil && now.timeIntervalSince(r.timestamp) <= staleAfter
+            let live = latest[r.sourceID] != nil && now.timeIntervalSince(r.timestamp) <= staleThreshold(r)
             let failure = diagnostics.lastFailure(for: r.sourceID).flatMap { $0.at > r.timestamp ? $0 : nil }
             return KnownDevice(id: r.sourceID, kind: r.kind, originalName: r.name,
                                customName: preferences.customName(for: r.sourceID),
                                isHidden: preferences.isHidden(r.sourceID), symbol: r.symbol,
                                lastContact: r.timestamp, isReachable: live, lastFailure: failure)
         }.sorted { ($0.displayName, $0.id) < ($1.displayName, $1.id) }
+    }
+
+    private func staleThreshold(_ r: Reading) -> TimeInterval {
+        if let since = boosted[r.sourceID], r.timestamp >= since { return boostStaleAfter }
+        return staleAfter
     }
 
     private func remember(_ r: Reading) {

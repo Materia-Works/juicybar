@@ -120,6 +120,7 @@ private struct DeviceRow: View {
                 HStack(spacing: 6) {
                     Text(row.displayName).font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(theme.text).lineLimit(1)
+                    if row.isCameraInUse { CameraTag() }
                     if row.isCharging {
                         Image(systemName: "bolt.fill").font(.system(size: 10))
                             .foregroundStyle(theme.band(.ok))
@@ -160,10 +161,24 @@ private struct DeviceRow: View {
 
     /// A stale row says "Ultima lettura · 40 min fa" instead of its charging state.
     private var subtitle: Text {
+        if row.isCameraInUse && !row.isStale { return Text("row.camera") }
         guard row.isStale else { return Text(row.isCharging ? "row.charging" : "row.onBattery") }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return Text("row.lastReading \(formatter.localizedString(fromTimeInterval: -row.age))")
+    }
+}
+
+/// The "cam" tag of a phone in use as Continuity Camera.
+private struct CameraTag: View {
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "video.fill").font(.system(size: 8))
+            Text("row.cameraTag").font(.system(size: 10, weight: .bold)).textCase(.uppercase)
+        }
+        .padding(.horizontal, 6).frame(height: 16)
+        .foregroundStyle(Color.accentColor)
+        .background(Capsule().fill(Color.accentColor.opacity(0.16)))
     }
 }
 

@@ -26,6 +26,8 @@ public struct PanelRow: Sendable, Equatable, Identifiable {
     public var age: TimeInterval = 0
     /// Older than its expected cadence plus grace: shown greyed as the Ultima lettura, with its age.
     public var isStale: Bool = false
+    /// In use as the Mac's Continuity Camera: read every minute and shown with the "cam" tag.
+    public var isCameraInUse: Bool = false
 }
 
 public struct PanelGroup: Sendable, Equatable, Identifiable {

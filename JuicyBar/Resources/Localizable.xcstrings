@@ -28,6 +28,8 @@
     "row.charging" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In carica" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Charging" } } } },
     "footer.addDevice" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi dispositivo…" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Add device…" } } } },
     "row.onBattery" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "A batteria" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "On battery" } } } },
+    "row.camera" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In uso come videocamera · ogni minuto" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "In use as camera · every minute" } } } },
+    "row.cameraTag" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "cam" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "cam" } } } },
     "row.lastReading" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ultima lettura · %@" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Last reading · %@" } } } },
     "airpods.left" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "S" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "L" } } } },
     "airpods.right" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "D" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "R" } } } },
