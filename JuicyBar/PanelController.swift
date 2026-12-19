@@ -9,7 +9,8 @@ final class GlassPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Glass chrome: blur + indigo gradient tint + 1 px inner stroke, radius 30.
+/// Glass chrome over the system blur: the mockup's glass body at `Theme.glassCoverage`, then the indigo
+/// gradient tint and a 1 px inner stroke, radius 30.
 struct GlassBackground: View {
     var cornerRadius: CGFloat = 30
     @Environment(\.colorScheme) private var scheme
@@ -18,6 +19,12 @@ struct GlassBackground: View {
         let theme = Theme(scheme, accent: appearance.accent)
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         ZStack {
+            ZStack {
+                shape.fill(theme.glassBase)
+                shape.fill(theme.glass)
+            }
+            .compositingGroup()
+            .opacity(Theme.glassCoverage)
             shape.fill(theme.glassTint)
             shape.strokeBorder(theme.glassLine, lineWidth: 1)
         }
