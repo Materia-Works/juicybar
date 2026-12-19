@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refresh() {
-        Task { [battery, viewModel] in
+        Task { [battery, weak self] in
             // Publish as each source finishes: the Mac's own row must not wait for the Wi-Fi sweep.
             await battery.refresh { @MainActor [weak self] in self?.publish() }
         }
