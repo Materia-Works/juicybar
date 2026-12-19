@@ -103,9 +103,6 @@ public final class BatteryModel: @unchecked Sendable {
         return PanelState(groups: groups, lastUpdated: lastUpdated)
     }
 
-    /// Neutral for now; alerts arrive in a later ticket.
-    public var menuBarState: MenuBarState { .neutral }
-
     private static func group(for kind: SourceKind) -> PanelGroupKind {
         switch kind {
         case .device: return .devices

@@ -81,11 +81,6 @@ final class BatteryModelTests: XCTestCase {
         XCTAssertTrue(rows[0].isCharging)
     }
 
-    func testMenuBarStateIsNeutral() {
-        let model = BatteryModel(sources: [], clock: FakeClock(now: t0))
-        XCTAssertEqual(model.menuBarState, .neutral)
-    }
-
     // MARK: AirPods (three-part reading)
 
     private func airPodsState(_ parts: AirPodsParts) async -> PanelRow {
