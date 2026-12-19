@@ -16,6 +16,7 @@ targets:
     dependencies:
       - package: JuicyCore
       - sdk: IOBluetooth.framework
+      - target: JuicyWidget
     info:
       path: JuicyBar/Info.plist
       properties:
@@ -26,6 +27,11 @@ targets:
         CFBundleLocalizations: [it, en]
         NSLocalNetworkUsageDescription: Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale.
         NSBonjourServices: [_apple-mobdev2._tcp]
+        JuicyAppGroup: $(TeamIdentifierPrefix)com.vahn84.juicybar
+    entitlements:
+      path: JuicyBar/JuicyBar.entitlements
+      properties:
+        com.apple.security.application-groups: [$(TeamIdentifierPrefix)com.vahn84.juicybar]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar
@@ -37,6 +43,41 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO
+  JuicyWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: JuicyWidget
+    dependencies:
+      - package: JuicyCore
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    info:
+      path: JuicyWidget/Info.plist
+      properties:
+        CFBundleDisplayName: JuicyBar
+        CFBundleDevelopmentRegion: it
+        CFBundleLocalizations: [it, en]
+        JuicyAppGroup: $(TeamIdentifierPrefix)com.vahn84.juicybar
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: JuicyWidget/JuicyWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(TeamIdentifierPrefix)com.vahn84.juicybar]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar.widget
+        PRODUCT_NAME: JuicyWidget
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: NO
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
 schemes:
   JuicyBar:
     build:

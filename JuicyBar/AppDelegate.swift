@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Combine
+import WidgetKit
 import JuicyCore
 
 @main
@@ -26,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                             store: FileReadingStore(fileURL: FileReadingStore.defaultURL()),
                                             preferences: devicePreferences, diagnostics: diagnostics)
     private let viewModel = PanelViewModel()
+    /// Mirrors the panel into the app-group container for the widgets; nil if the container is unavailable.
+    private lazy var widgetPublisher: WidgetSnapshotPublisher? = FileWidgetSnapshotStore.inGroupContainer().map {
+        WidgetSnapshotPublisher(store: $0, staleAfter: battery.staleAfter) { WidgetCenter.shared.reloadAllTimelines() }
+    }
     private var statusItem: NSStatusItem!
     private var panel: PanelController!
     let settings = AppSettings(store: UserDefaults.standard)
@@ -106,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func publish() {
         let state = battery.panelState
         viewModel.state = state
+        widgetPublisher?.publish(state)
         applyMenuBar(alerts.update(state))
     }
 
