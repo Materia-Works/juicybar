@@ -8,9 +8,20 @@ struct SettingsDevices {
     var addDevice: () -> Void
 }
 
+extension KnownDevice {
+    /// A Dispositivo that was never read has no name: it gets a generic label plus the last 4 characters of its id.
+    func labelled() -> KnownDevice {
+        guard neverRead else { return self }
+        var d = self
+        d.originalName = String(format: String(localized: "settings.devices.neverRead.name"), JuicyLog.tag(id))
+        return d
+    }
+}
+
 /// Human wording for a device's contact state, shared by Dispositivi and the diagnostics view.
 enum ContactText {
     static func status(_ d: KnownDevice, now: Date = Date()) -> String {
+        if d.neverRead { return String(localized: "settings.devices.neverRead.status") }
         if d.isReachable {
             let channel = d.kind == .accessory ? "Bluetooth" : "Wi-Fi"
             let age = now.timeIntervalSince(d.lastContact)
@@ -44,7 +55,7 @@ struct DevicesPane: View {
     var body: some View {
         // Re-read every few seconds: the status text and reachability change with time and sweeps.
         TimelineView(.periodic(from: .now, by: 5)) { timeline in
-            let list = devices.known()
+            let list = devices.known().map { $0.labelled() }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .bottom) {
                     PaneHeader(title: "settings.section.devices", lead: "settings.devices.lead", theme: theme)

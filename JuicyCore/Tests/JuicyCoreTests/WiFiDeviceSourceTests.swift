@@ -62,6 +62,7 @@ private struct FakeRecords: PairRecordProviding, KnownDeviceListing {
     func knownUDIDs() async -> Set<String> { Set(byUDID.keys) }
 }
 
+private struct FixedClock: ModelClock { var now: Date }
 private let identifier = "AD-ID-0001"
 private func announcement(_ instance: String, host: String, pairedWith hostIDs: [String]) -> MobdevAnnouncement {
     MobdevAnnouncement(instance: instance, addresses: [host], identifier: identifier,
@@ -157,6 +158,26 @@ final class WiFiDeviceSourceTests: XCTestCase {
         _ = await makeSource(standardNetwork(), diagnostics: ok).readings(at: t0)
         XCTAssertNil(ok.lastFailure(for: "device.UDID-PHONE"))
         XCTAssertNil(ok.lastFailure(for: "device.UDID-PAD"))
+    }
+
+    func testKnownDeviceWhoseConnectFailsAndWasNeverReadShowsUpInTheModelWithItsReason() async {
+        let net = FakeNetwork()
+        net.phones["10.0.0.5"] = FakePhone(hostID: "HOST-OTHER", name: "Unpaired", level: 50)   // rejects our record
+        net.announcements = [announcement("a", host: "10.0.0.5", pairedWith: ["HOST-PHONE"])]
+        let diagnostics = DeviceDiagnostics()
+        let source = makeSource(net, records: ["UDID-PHONE": phoneRecord], diagnostics: diagnostics)
+        let model = BatteryModel(sources: [source], clock: FixedClock(now: t0), diagnostics: diagnostics)
+        await model.refresh()
+        let known = model.knownDevices
+        XCTAssertEqual(known.map(\.id), ["device.UDID-PHONE"])
+        XCTAssertEqual(known.first?.neverRead, true)
+        XCTAssertEqual(known.first?.lastFailure?.reason, .notPaired)
+        XCTAssertTrue(model.panelState.groups.isEmpty)
+    }
+
+    func testLogTagIsOnlyTheLastFourCharactersAndNeverCarriesARefusalPayload() {
+        XCTAssertEqual(JuicyLog.tag("0000-SECRET-UDID-AB12"), "AB12")
+        XCTAssertEqual(DeviceFailureReason.refused("PasswordProtected").logName, "refused")
     }
 
     func testDeviceThatDoesNotAnswerDoesNotBlockOrSlowTheOthers() async {

@@ -22,7 +22,7 @@ struct AboutPane: View {
             }
             SettingsGroup(title: "settings.about.group.diagnostics", theme: theme) {
                 TimelineView(.periodic(from: .now, by: 5)) { timeline in
-                    let list = devices.known()
+                    let list = devices.known().map { $0.labelled() }
                     VStack(spacing: 0) {
                         if list.isEmpty {
                             Text("settings.about.diagnostics.empty").font(.system(size: 12.5)).foregroundStyle(theme.text2)
@@ -55,8 +55,9 @@ private struct DiagnosticsRow: View {
                         .font(.system(size: 12)).foregroundStyle(theme.text2)
                 }
             }
-            line(String(format: String(localized: "settings.about.diagnostics.success"),
-                        device.lastContact.formatted(date: .abbreviated, time: .standard)))
+            line(device.neverRead ? String(localized: "settings.about.diagnostics.neverRead")
+                 : String(format: String(localized: "settings.about.diagnostics.success"),
+                          device.lastContact.formatted(date: .abbreviated, time: .standard)))
             line(errorText)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
