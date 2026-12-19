@@ -14,7 +14,8 @@ public final class BatteryModel: @unchecked Sendable {
     private let preferences: DevicePreferences
     private let diagnostics: DeviceDiagnostics
     private var history: [String: Reading] = [:]   // newest stored Lettura of every device and accessory, for Settings
-    private let staleAfter: TimeInterval
+    /// A row older than this is stale; the widget snapshot carries it so the widget ages rows by itself.
+    public let staleAfter: TimeInterval
     private let boostStaleAfter: TimeInterval
     private var boosted: [String: Date] = [:]   // sourceID -> when its fast cadence began
 
@@ -146,7 +147,7 @@ public final class BatteryModel: @unchecked Sendable {
                     return PanelRow(id: r.sourceID, displayName: name, level: r.level,
                                     band: ColourBand(level: r.level), isCharging: r.isCharging, symbol: r.symbol,
                                     parts: r.parts, age: age, isStale: age > staleThreshold(r),
-                                    isCameraInUse: boosted[r.sourceID] != nil)
+                                    isCameraInUse: boosted[r.sourceID] != nil, takenAt: r.timestamp)
                 }
             return rows.isEmpty ? nil : PanelGroup(kind: kind, rows: rows)
         }

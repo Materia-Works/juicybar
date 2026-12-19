@@ -28,6 +28,8 @@ public struct PanelRow: Sendable, Equatable, Identifiable {
     public var isStale: Bool = false
     /// In use as the Mac's Continuity Camera: read every minute and shown with the "cam" tag.
     public var isCameraInUse: Bool = false
+    /// When this Lettura was taken (what `age` is measured from).
+    public var takenAt: Date? = nil
 }
 
 public struct PanelGroup: Sendable, Equatable, Identifiable {

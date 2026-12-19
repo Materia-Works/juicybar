@@ -1,0 +1,118 @@
+{
+  "sourceLanguage": "it",
+  "strings": {
+    "widget.small.name": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie · anelli"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteries · rings"
+          }
+        }
+      }
+    },
+    "widget.small.description": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I quattro dispositivi più scarichi, ad anello."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The four lowest devices, as rings."
+          }
+        }
+      }
+    },
+    "widget.medium.name": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie · elenco"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteries · list"
+          }
+        }
+      }
+    },
+    "widget.medium.description": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I cinque dispositivi più scarichi, con barra."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The five lowest devices, with a bar."
+          }
+        }
+      }
+    },
+    "widget.empty": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri JuicyBar per vedere le batterie"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open JuicyBar to see your batteries"
+          }
+        }
+      }
+    },
+    "widget.lastReading": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultima lettura · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last reading · %@"
+          }
+        }
+      }
+    },
+    "widget.charging": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In carica"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charging"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
