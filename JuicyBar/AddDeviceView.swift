@@ -7,10 +7,17 @@ final class AddDeviceModel: ObservableObject {
     @Published var state: AddDeviceState = .initial
     private let wizard: AddDeviceWizard?
     var onClose: () -> Void = {}
+    /// Called once with the UDID when the wizard confirms a Wi-Fi read, so the panel can show the device now.
+    var onDone: (String) -> Void = { _ in }
 
     init(wizard: AddDeviceWizard = .makeDefault()) {
         self.wizard = wizard
-        wizard.onChange = { [weak self] s in Task { @MainActor in self?.state = s } }
+        wizard.onChange = { [weak self] s in
+            Task { @MainActor in
+                self?.state = s
+                if case .done(let device) = s { self?.onDone(device.udid) }
+            }
+        }
     }
 
     /// A model frozen in `state`, with no wizard behind it: for developer snapshots.

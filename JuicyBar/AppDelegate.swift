@@ -44,7 +44,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var timer: Timer?
     private var cameraTimer: Timer?
     private lazy var cameraBoost = ContinuityCameraBoost(monitor: AVCameraMonitor(), target: battery)
-    private lazy var addDevice = AddDeviceCoordinator(appearance: appearance)
+    private lazy var addDevice: AddDeviceCoordinator = {
+        let coordinator = AddDeviceCoordinator(appearance: appearance)
+        coordinator.onDeviceAdded = { [weak self] udid in self?.refresh(device: udid) }
+        return coordinator
+    }()
     private lazy var alerts = SogliaAlertController(settings: settings, notifier: SystemLowBatteryNotifier())
     private var settingsObservers: [AnyCancellable] = []
     private lazy var welcome = WelcomeCoordinator(gate: WelcomeGate(store: UserDefaults.standard), appearance: appearance,
@@ -141,6 +145,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { [battery, weak self] in
             // Publish as each source finishes: the Mac's own row must not wait for the Wi-Fi sweep.
             await battery.refresh { @MainActor [weak self] in self?.publish() }
+        }
+    }
+
+    /// One targeted read of a just-added device, so it shows without waiting for the next sweep.
+    private func refresh(device udid: String) {
+        Task { [battery, weak self] in
+            await battery.refreshDevices(["device.\(udid)"]) { @MainActor [weak self] in self?.publish() }
         }
     }
 }
