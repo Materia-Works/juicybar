@@ -29,8 +29,8 @@ final class SettingsWindowController {
 
     private func makeWindow() -> NSWindow {
         let root = SettingsView(settings: settings, appearance: appearance, launchAtLogin: launchAtLogin, devices: devices)
-            .environmentObject(appearance)
             .background(GlassBackground(cornerRadius: 0))
+            .environmentObject(appearance)   // after .background, so GlassBackground sees it too
             .ignoresSafeArea()
         let hosting = NSHostingView(rootView: root)
         let effect = NSVisualEffectView()
