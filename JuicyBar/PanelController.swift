@@ -36,8 +36,8 @@ final class PanelController {
 
     init(viewModel: PanelViewModel, appearance: AppearanceSettings) {
         let content = PanelView(model: viewModel)
-            .environmentObject(appearance)
             .background(GlassBackground())
+            .environmentObject(appearance)   // after .background, so GlassBackground sees it too
         hosting = NSHostingView(rootView: AnyView(content))
         hosting.sizingOptions = [.intrinsicContentSize]
 
