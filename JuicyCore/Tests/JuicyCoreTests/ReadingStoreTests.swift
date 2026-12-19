@@ -51,4 +51,18 @@ final class ReadingStoreTests: XCTestCase {
         let obj = try JSONSerialization.jsonObject(with: Data(contentsOf: url).split(separator: 10)[0]) as? [String: Any]
         XCTAssertEqual(Set(obj?.keys.map { $0 } ?? []), ["id", "kind", "name", "level", "charging", "at"])
     }
+
+    func testTheDeviceSymbolSurvivesARestartAndOldLinesWithoutItStillLoad() throws {
+        let url = dir.appendingPathComponent("r.jsonl")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(#"{"at":1800000000,"charging":false,"id":"old","kind":"device","level":10,"name":"Old"}"#.utf8 + [10])
+            .write(to: url)
+        let phone = Reading(sourceID: "x", kind: .device, name: "Phone", level: 40, isCharging: false,
+                            symbol: "iphone", timestamp: t0)
+        FileReadingStore(fileURL: url, clock: Clock(now: t0)).append([phone])
+        let loaded = FileReadingStore(fileURL: url, clock: Clock(now: t0)).load()
+        XCTAssertEqual(loaded.map(\.sourceID), ["old", "x"])
+        XCTAssertNil(loaded[0].symbol)
+        XCTAssertEqual(loaded[1].symbol, "iphone", "a stale row after a restart keeps its iPhone icon")
+    }
 }
