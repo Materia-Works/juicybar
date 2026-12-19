@@ -8,3 +8,4 @@ docs/mockup/shots/
 .build/
 build/
 DerivedData/
+snapshots/

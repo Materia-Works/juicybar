@@ -44,10 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var timer: Timer?
     private var cameraTimer: Timer?
     private lazy var cameraBoost = ContinuityCameraBoost(monitor: AVCameraMonitor(), target: battery)
-    private let addDevice = AddDeviceCoordinator()
+    private lazy var addDevice = AddDeviceCoordinator(appearance: appearance)
     private lazy var alerts = SogliaAlertController(settings: settings, notifier: SystemLowBatteryNotifier())
     private var settingsObservers: [AnyCancellable] = []
-    private lazy var welcome = WelcomeCoordinator(gate: WelcomeGate(store: UserDefaults.standard),
+    private lazy var welcome = WelcomeCoordinator(gate: WelcomeGate(store: UserDefaults.standard), appearance: appearance,
                                                   openWizard: { [weak self] in self?.addDevice.show() })
 
     func applicationDidFinishLaunching(_ notification: Notification) {

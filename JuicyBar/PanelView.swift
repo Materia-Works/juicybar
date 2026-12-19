@@ -120,7 +120,7 @@ private struct DeviceRow: View {
                 HStack(spacing: 6) {
                     Text(row.displayName).font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(theme.text).lineLimit(1)
-                    if row.isCameraInUse { CameraTag() }
+                    if row.isCameraInUse { CameraTag(theme: theme) }
                     if row.isCharging {
                         Image(systemName: "bolt.fill").font(.system(size: 10))
                             .foregroundStyle(theme.band(.ok))
@@ -171,14 +171,15 @@ private struct DeviceRow: View {
 
 /// The "cam" tag of a phone in use as Continuity Camera.
 private struct CameraTag: View {
+    let theme: Theme
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "video.fill").font(.system(size: 8))
             Text("row.cameraTag").font(.system(size: 10, weight: .bold)).textCase(.uppercase)
         }
         .padding(.horizontal, 6).frame(height: 16)
-        .foregroundStyle(Color.accentColor)
-        .background(Capsule().fill(Color.accentColor.opacity(0.16)))
+        .foregroundStyle(theme.accent)
+        .background(Capsule().fill(theme.accent.opacity(0.16)))
     }
 }
 

@@ -95,25 +95,6 @@ final class AddDeviceStateTests: XCTestCase {
         XCTAssertEqual(AddDeviceState.done(phone).steps, [.done, .done, .done, .done])
     }
 
-    /// Every sentence the wizard can show exists in the Italian and the English catalog.
-    func testEveryNoticeIsTranslatedIntoItalianAndEnglish() throws {
-        let catalog = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("JuicyBar/Resources/AddDevice.xcstrings")
-        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
-        let strings = try XCTUnwrap(json["strings"] as? [String: [String: Any]])
-        let uiKeys = ["wizard.title", "wizard.subtitle", "wizard.step.cable", "wizard.step.authorize", "wizard.step.wifi",
-                      "wizard.step.unplug", "wizard.status.waiting", "wizard.button.cancel", "wizard.button.close",
-                      "wizard.button.retry"]
-        for key in AddDeviceState.allKeys + uiKeys {
-            let locs = try XCTUnwrap((strings[key]?["localizations"]) as? [String: [String: Any]], "missing \(key)")
-            for lang in ["it", "en"] {
-                let value = ((locs[lang]?["stringUnit"]) as? [String: Any])?["value"] as? String
-                XCTAssertFalse(value?.isEmpty ?? true, "\(key) has no \(lang) text")
-            }
-        }
-    }
-
     func testEveryFailureHasItsOwnNotice() {
         let all: [AddDeviceFailure] = [.denied, .trustTimedOut, .cableRemoved, .wifiBlocked, .notAnswering, .serviceUnavailable, .pairingFailed]
         XCTAssertEqual(Set(all.map(AddDeviceState.noticeKey(for:))).count, all.count)

@@ -35,8 +35,15 @@ struct SettingsView: View {
     @ObservedObject var appearance: AppearanceSettings
     @ObservedObject var launchAtLogin: LaunchAtLogin
     let devices: SettingsDevices
-    @State private var selection: SettingsSection = .general
+    @State private var selection: SettingsSection
     @Environment(\.colorScheme) private var scheme
+
+    init(settings: AppSettings, appearance: AppearanceSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices,
+         section: SettingsSection = .general) {
+        self.settings = settings; self.appearance = appearance; self.launchAtLogin = launchAtLogin
+        self.devices = devices
+        _selection = State(initialValue: section)
+    }
 
     private var theme: Theme { Theme(scheme, accent: appearance.accent) }
 
@@ -100,7 +107,7 @@ private struct GeneralPane: View {
                 SettingsRow(title: "settings.launchAtLogin.title", detail: launchAtLogin.needsAttention
                             ? "settings.launchAtLogin.attention" : "settings.launchAtLogin.detail", theme: theme) {
                     Toggle("", isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
-                        .toggleStyle(.switch).labelsHidden()
+                        .toggleStyle(.themed(theme)).labelsHidden()
                 }
             }
             SettingsGroup(title: "settings.general.group.alerts", theme: theme) {
@@ -129,7 +136,7 @@ private struct NotificationsPane: View {
         PaneScaffold(title: "settings.section.notifications", lead: "settings.notifications.lead", theme: theme) {
             SettingsGroup(title: "settings.notifications.group", theme: theme) {
                 SettingsRow(title: "settings.notifications.low.title", detail: "settings.notifications.low.detail", theme: theme) {
-                    Toggle("", isOn: $settings.notificationsEnabled).toggleStyle(.switch).labelsHidden()
+                    Toggle("", isOn: $settings.notificationsEnabled).toggleStyle(.themed(theme)).labelsHidden()
                 }
             }
         }
@@ -176,9 +183,7 @@ struct SettingsGroup<Body: View>: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).font(.system(size: 11, weight: .bold)).tracking(1).textCase(.uppercase)
                 .foregroundStyle(theme.text2).padding(.horizontal, 6)
-            VStack(spacing: 0, content: content)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.tile))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(theme.tileLine, lineWidth: 1))
+            VStack(spacing: 0, content: content).card(theme)
         }
         .padding(.bottom, 16)
     }

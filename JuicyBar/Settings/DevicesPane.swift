@@ -51,7 +51,7 @@ struct DevicesPane: View {
                     Button(action: devices.addDevice) {
                         Label("footer.addDevice", systemImage: "plus")
                     }
-                    .buttonStyle(.borderedProminent).controlSize(.small).padding(.bottom, 18)
+                    .buttonStyle(.themed(theme, .primary, size: .small)).padding(.bottom, 18)
                 }
                 if list.isEmpty {
                     Text("settings.devices.empty").font(.system(size: 12.5)).foregroundStyle(theme.text2).padding(.horizontal, 6)
@@ -62,8 +62,7 @@ struct DevicesPane: View {
                             DeviceRow(device: device, preferences: preferences, theme: theme, now: timeline.date)
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.tile))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(theme.tileLine, lineWidth: 1))
+                    .card(theme)
                     Text("settings.devices.hint").font(.system(size: 11.5)).foregroundStyle(theme.text2)
                         .padding(.horizontal, 6).padding(.top, 10)
                 }
@@ -73,6 +72,8 @@ struct DevicesPane: View {
     }
 }
 
+/// One Dispositivo (mockup `.prow` of section 6). Fixed columns, so every row lines up:
+/// tile 34 | name field (grows) | status 170 | switch 34.
 private struct DeviceRow: View {
     let device: KnownDevice
     let preferences: DevicePreferences
@@ -87,36 +88,35 @@ private struct DeviceRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             Image(systemName: device.symbol ?? (device.kind == .accessory ? "headphones" : "iphone"))
                 .font(.system(size: 15)).foregroundStyle(theme.text)
                 .frame(width: 34, height: 34)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.fill2))
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.tile))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.tileLine, lineWidth: 0.5))
             VStack(alignment: .leading, spacing: 4) {
                 TextField(device.originalName, text: $name)
-                    .textFieldStyle(.roundedBorder).focused($focused)
+                    .themedField(theme, focused: focused).focused($focused)
                     .accessibilityLabel(Text("settings.devices.rename"))
                     .onSubmit(commit)
                     .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 Text(device.customName == nil ? " " : String(format: String(localized: "settings.devices.originalName"), device.originalName))
-                    .font(.system(size: 11.5)).foregroundStyle(theme.text2)
+                    .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
-                Circle().fill(device.isHidden ? theme.text2 : (device.isReachable ? theme.band(.ok) : theme.band(.warn)))
+                Circle().fill(device.isHidden ? theme.text3 : (device.isReachable ? theme.band(.ok) : theme.band(.warn)))
                     .frame(width: 7, height: 7)
-                Text(device.isHidden ? "settings.devices.hidden" : LocalizedStringKey(""))
-                    .font(.system(size: 12)).foregroundStyle(theme.text2)
-                    .overlay(alignment: .leading) {
-                        if !device.isHidden { Text(ContactText.status(device, now: now)).font(.system(size: 12)).foregroundStyle(theme.text2).fixedSize() }
-                    }
+                Text(verbatim: device.isHidden ? String(localized: "settings.devices.hidden") : ContactText.status(device, now: now))
+                    .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
             }
-            .frame(width: 190, alignment: .leading)
+            .frame(width: 170, alignment: .leading)
             Toggle("", isOn: Binding(get: { !device.isHidden }, set: { preferences.setHidden(!$0, for: device.id) }))
-                .toggleStyle(.switch).labelsHidden()
+                .toggleStyle(.themed(theme)).labelsHidden()
                 .accessibilityLabel(Text("settings.devices.visible"))
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .opacity(device.isHidden ? 0.55 : 1)
+        .padding(.horizontal, 14).padding(.vertical, 11)
+        .opacity(device.isHidden ? 0.5 : 1)
         .onChange(of: device.displayName) { _, new in if !focused { name = new } }
     }
 
