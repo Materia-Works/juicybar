@@ -78,6 +78,45 @@ targets:
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
+  JuicyBarSnapshots:
+    # Developer-only host that draws the app's views into PNGs (scripts/snapshots.sh). Not shipped, not in the JuicyBar scheme.
+    type: application
+    platform: macOS
+    sources:
+      - path: JuicyBarSnapshots
+      - path: JuicyBar
+        includes:
+          - Theme.swift
+          - Controls.swift
+          - GlassWindow.swift
+          - PanelView.swift
+          - PanelController.swift
+          - PermissionStatus.swift
+          - WelcomeView.swift
+          - AddDeviceView.swift
+          - Settings/**
+          - Resources/Localizable.xcstrings
+        excludes:
+          - Settings/SettingsWindowController.swift
+    dependencies:
+      - package: JuicyCore
+    info:
+      path: JuicyBarSnapshots/Info.plist
+      properties:
+        CFBundleDisplayName: JuicyBarSnapshots
+        LSUIElement: true
+        CFBundleDevelopmentRegion: it
+        CFBundleLocalizations: [it, en]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar.snapshots
+        PRODUCT_NAME: JuicyBarSnapshots
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_TESTABILITY: YES
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: NO
 schemes:
   JuicyBar:
     build:
@@ -85,3 +124,7 @@ schemes:
         JuicyBar: all
     run:
       config: Debug
+  JuicyBarSnapshots:
+    build:
+      targets:
+        JuicyBarSnapshots: all

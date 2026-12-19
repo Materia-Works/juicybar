@@ -7,33 +7,35 @@ import JuicyCore
 final class WelcomeCoordinator: NSObject, NSWindowDelegate {
     let gate: WelcomeGate
     private let permissions = PermissionStatus()
+    private let appearance: AppearanceSettings
     private let openWizard: () -> Void
-    private var window: NSWindow?
+    private var glass: GlassWindow?
+    private var window: NSWindow? { glass?.window }
 
-    init(gate: WelcomeGate, openWizard: @escaping () -> Void) {
+    init(gate: WelcomeGate, appearance: AppearanceSettings, openWizard: @escaping () -> Void) {
         self.gate = gate
+        self.appearance = appearance
         self.openWizard = openWizard
     }
 
     func showIfFirstLaunch() {
         guard gate.claimFirstShow() else { return }
-        let view = WelcomeView(permissions: permissions) { [weak self] in
-            self?.window?.close()
-            self?.openWizard()
+        let permissions = self.permissions
+        let glass = GlassWindow(title: String(localized: "welcome.window"), appearance: appearance) { [weak self] in
+            WelcomeView(permissions: permissions) {
+                self?.window?.close()
+                self?.openWizard()
+            }
         }
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = String(localized: "welcome.window", table: "Welcome")
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.center()
-        self.window = window
-        window.makeKeyAndOrderFront(nil)
+        glass.window.delegate = self
+        glass.window.center()
+        self.glass = glass
+        window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func windowWillClose(_ notification: Notification) {
         gate.didClose()
-        window = nil
+        glass = nil
     }
 }

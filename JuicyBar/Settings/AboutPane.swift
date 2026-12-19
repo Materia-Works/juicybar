@@ -17,7 +17,7 @@ struct AboutPane: View {
             }
             SettingsGroup(title: "settings.about.group.updates", theme: theme) {
                 SettingsRow(title: "settings.about.updates.title", detail: "settings.about.updates.detail", theme: theme) {
-                    Button("settings.about.updates.button") {}.disabled(true)
+                    Button("settings.about.updates.button") {}.buttonStyle(.themed(theme, size: .small)).disabled(true)
                 }
             }
             SettingsGroup(title: "settings.about.group.diagnostics", theme: theme) {

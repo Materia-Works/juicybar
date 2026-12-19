@@ -26,12 +26,16 @@ struct Theme {
 
     var text: Color { dark ? c(0xf5f5f7) : c(0x1d1d1f) }
     var text2: Color { dark ? c(0xa1a1a6) : c(0x6e6e73) }
+    var text3: Color { dark ? c(0x6e6e73) : c(0xa1a1a6) }
     var sep: Color { dark ? .white.opacity(0.09) : .black.opacity(0.08) }
+    var fill: Color { dark ? .white.opacity(0.07) : .black.opacity(0.045) }
     var fill2: Color { dark ? .white.opacity(0.12) : .black.opacity(0.07) }
     var hover: Color { dark ? .white.opacity(0.06) : .black.opacity(0.05) }
     var tile: Color { dark ? .white.opacity(0.07) : .white.opacity(0.55) }
     var tileLine: Color { dark ? .white.opacity(0.13) : .black.opacity(0.06) }
     var glassLine: Color { dark ? .white.opacity(0.16) : .white.opacity(0.7) }
+    /// Mockup `.btn.pri` shadow and the selected-segment shadow tint.
+    var accentShadow: Color { accent.opacity(0.40) }
     var glassTint: LinearGradient {
         let (a, b) = dark ? (c(0x4f5cd6, 0.30), c(0x1a738c, 0.14))
                           : (c(0x6b5bff, 0.16), c(0x1a738c, 0.06))

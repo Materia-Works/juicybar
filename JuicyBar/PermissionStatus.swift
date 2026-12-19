@@ -14,10 +14,21 @@ final class PermissionStatus: ObservableObject {
     @Published private(set) var notifications: PermissionState = .notDetermined
     @Published private(set) var localNetwork: PermissionState = .notDetermined
 
+    /// Fixed states, never refreshed or requested: for developer snapshots of the Welcome screen.
+    private let isPreview: Bool
+
+    init() { isPreview = false }
+
+    init(preview bluetooth: PermissionState, localNetwork: PermissionState, notifications: PermissionState) {
+        isPreview = true
+        self.bluetooth = bluetooth; self.localNetwork = localNetwork; self.notifications = notifications
+    }
+
     private var central: CBCentralManager?
     private var browser: NWBrowser?
 
     func refresh() {
+        guard !isPreview else { return }
         switch CBManager.authorization {
         case .allowedAlways: bluetooth = .granted
         case .notDetermined: bluetooth = .notDetermined
@@ -35,12 +46,14 @@ final class PermissionStatus: ObservableObject {
     }
 
     func requestBluetooth() {
+        guard !isPreview else { return }
         if bluetooth == .denied { return openPrivacy("Privacy_Bluetooth") }
         central = CBCentralManager(delegate: nil, queue: nil)   // creating it triggers the system prompt
         Task { try? await Task.sleep(nanoseconds: 800_000_000); refresh() }
     }
 
     func requestNotifications() {
+        guard !isPreview else { return }
         if notifications == .denied { return openPrivacy("Privacy_Notifications") }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { [weak self] _, _ in
             Task { @MainActor in self?.refresh() }
@@ -48,6 +61,7 @@ final class PermissionStatus: ObservableObject {
     }
 
     func requestLocalNetwork() {
+        guard !isPreview else { return }
         browser?.cancel()
         let browser = NWBrowser(for: .bonjour(type: "_apple-mobdev2._tcp", domain: nil), using: .tcp)
         browser.stateUpdateHandler = { _ in }

@@ -6,11 +6,15 @@ import JuicyCore
 /// watches the cable for such devices. One window at a time; closing it cancels the wizard.
 @MainActor
 final class AddDeviceCoordinator: NSObject, NSWindowDelegate {
-    private var window: NSWindow?
+    private let appearance: AppearanceSettings
+    private var glass: GlassWindow?
+    private var window: NSWindow? { glass?.window }
     private var model: AddDeviceModel?
     private var watcher: NewDeviceWatcher?
     /// Asked before a cabled never-seen device opens the wizard by itself (false while Welcome is open).
     var canAutoOpen: () -> Bool = { true }
+
+    init(appearance: AppearanceSettings) { self.appearance = appearance }
 
     /// Starts watching the cable: a never-seen iPhone/iPad opens the wizard.
     func startWatching() {
@@ -32,23 +36,21 @@ final class AddDeviceCoordinator: NSObject, NSWindowDelegate {
         }
         let model = AddDeviceModel()
         model.onClose = { [weak self] in self?.window?.close() }
-        let host = NSHostingController(rootView: AddDeviceView(model: model))
-        let window = NSWindow(contentViewController: host)
-        window.title = String(localized: "wizard.title", table: "AddDevice")
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.center()
+        let glass = GlassWindow(title: String(localized: "wizard.title"), appearance: appearance) {
+            AddDeviceView(model: model)
+        }
+        glass.window.delegate = self
+        glass.window.center()
+        self.glass = glass
         self.model = model
-        self.window = window
         model.start(preferring: udid)
-        window.makeKeyAndOrderFront(nil)
+        window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func windowWillClose(_ notification: Notification) {
         model?.cancel()
         model = nil
-        window = nil
+        glass = nil
     }
 }
