@@ -73,7 +73,8 @@ struct DevicesPane: View {
 }
 
 /// One Dispositivo (mockup `.prow` of section 6). Fixed columns, so every row lines up:
-/// tile 34 | name field (grows) | status 150 | switch 34.
+/// tile 34 | name field (grows) | status 150 | switch 34. Tile, status and switch centre on the name FIELD,
+/// not on the row, so the "name on the device" line under a renamed field never pulls them out of line.
 private struct DeviceRow: View {
     let device: KnownDevice
     let preferences: DevicePreferences
@@ -88,20 +89,24 @@ private struct DeviceRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .fieldCenter, spacing: 14) {
             Image(systemName: device.symbol ?? (device.kind == .accessory ? "headphones" : "iphone"))
                 .font(.system(size: 15)).foregroundStyle(theme.text)
                 .frame(width: 34, height: 34)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme.tile))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.tileLine, lineWidth: 0.5))
+                .alignmentGuide(.fieldCenter) { $0[VerticalAlignment.center] }
             VStack(alignment: .leading, spacing: 4) {
                 TextField(device.originalName, text: $name)
                     .themedField(theme, focused: focused).focused($focused)
                     .accessibilityLabel(Text("settings.devices.rename"))
                     .onSubmit(commit)
                     .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-                Text(device.customName == nil ? " " : String(format: String(localized: "settings.devices.originalName"), device.originalName))
-                    .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
+                    .alignmentGuide(.fieldCenter) { $0[VerticalAlignment.center] }
+                if device.customName != nil {
+                    Text(verbatim: String(format: String(localized: "settings.devices.originalName"), device.originalName))
+                        .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
@@ -111,9 +116,11 @@ private struct DeviceRow: View {
                     .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
             }
             .frame(width: 150, alignment: .leading)
+            .alignmentGuide(.fieldCenter) { $0[VerticalAlignment.center] }
             Toggle("", isOn: Binding(get: { !device.isHidden }, set: { preferences.setHidden(!$0, for: device.id) }))
                 .toggleStyle(.themed(theme)).labelsHidden()
                 .accessibilityLabel(Text("settings.devices.visible"))
+                .alignmentGuide(.fieldCenter) { $0[VerticalAlignment.center] }
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .opacity(device.isHidden ? 0.5 : 1)
@@ -124,6 +131,14 @@ private struct DeviceRow: View {
         preferences.setName(name, for: device.id, original: device.originalName)
         name = preferences.customName(for: device.id) ?? device.originalName
     }
+}
+
+private extension VerticalAlignment {
+    /// The vertical centre of a Dispositivo's name field.
+    enum FieldCenter: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    static let fieldCenter = VerticalAlignment(FieldCenter.self)
 }
 
 /// Title and lead of a pane, for panes whose header shares a line with a button.

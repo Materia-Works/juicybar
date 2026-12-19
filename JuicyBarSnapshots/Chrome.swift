@@ -3,9 +3,8 @@ import SwiftUI
 import JuicyCore
 
 /// What the PNGs can and cannot show of the glass. The window blur is an AppKit NSVisualEffectView, which
-/// draws nothing offscreen. The renderer therefore puts a stand-in under the REAL glass layers: a flat fill
-/// taken from the mockup's `--glass` over its `--stage` wallpaper. Tint, 1 px stroke, radii, colours, type
-/// and layout are the app's own code; only the blur itself is approximated (no desktop shows through).
+/// draws nothing offscreen. The app's own `GlassBackground` covers 90% of it with the mockup's glass body;
+/// the renderer puts a stand-in under it for the remaining hint of blur (no desktop shows through).
 
 struct StageBackground: View {
     let dark: Bool
@@ -23,13 +22,12 @@ struct StageBackground: View {
     }
 }
 
-/// Stand-in for the system blur: the mockup's `--glass` colour.
+/// Stand-in for the system blur: the same mockup glass body the app draws on top of it.
 struct BlurStandIn: View {
     let dark: Bool
     var body: some View {
-        (dark ? Color(.sRGB, red: 28 / 255, green: 28 / 255, blue: 34 / 255, opacity: 0.62)
-              : Color(.sRGB, red: 250 / 255, green: 250 / 255, blue: 255 / 255, opacity: 0.58))
-            .background(dark ? Color(.sRGB, red: 0.10, green: 0.09, blue: 0.14) : Color(.sRGB, red: 0.90, green: 0.88, blue: 0.95))
+        let theme = Theme(dark ? .dark : .light)
+        theme.glass.background(theme.glassBase)
     }
 }
 

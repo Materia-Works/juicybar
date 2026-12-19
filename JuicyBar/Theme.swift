@@ -36,6 +36,13 @@ struct Theme {
     var glassLine: Color { dark ? .white.opacity(0.16) : .white.opacity(0.7) }
     /// Mockup `.btn.pri` shadow and the selected-segment shadow tint.
     var accentShadow: Color { accent.opacity(0.40) }
+    /// The glass body: the mockup's `--glass` (dark rgba(28,28,34,.62), light rgba(250,250,255,.58)) laid over
+    /// the backdrop the snapshots were approved on. Drawn by `GlassBackground` at `glassCoverage`, so every
+    /// window looks like the mockup whatever the desktop is, with only a hint of the system blur showing through.
+    var glassBase: Color { dark ? Color(.sRGB, red: 0.10, green: 0.09, blue: 0.14) : Color(.sRGB, red: 0.90, green: 0.88, blue: 0.95) }
+    var glass: Color { dark ? c(0x1c1c22, 0.62) : c(0xfafaff, 0.58) }
+    /// How much of the window the glass body covers; the rest is the system blur.
+    static let glassCoverage = 0.9
     var glassTint: LinearGradient {
         let (a, b) = dark ? (c(0x4f5cd6, 0.30), c(0x1a738c, 0.14))
                           : (c(0x6b5bff, 0.16), c(0x1a738c, 0.06))
