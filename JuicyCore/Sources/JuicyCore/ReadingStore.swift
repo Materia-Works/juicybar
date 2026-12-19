@@ -13,6 +13,8 @@ public protocol ReadingStore: Sendable {
 public final class FileReadingStore: ReadingStore, @unchecked Sendable {
     private struct Record: Codable {
         var id: String, kind: String, name: String, level: Int, charging: Bool, at: Date
+        /// SF Symbol of the device family; optional so lines written before it existed still load.
+        var symbol: String?
     }
 
     private let url: URL
@@ -87,12 +89,14 @@ public final class FileReadingStore: ReadingStore, @unchecked Sendable {
     }
 
     private static func record(_ r: Reading) -> Record {
-        Record(id: r.sourceID, kind: kindName(r.kind), name: r.name, level: r.level, charging: r.isCharging, at: r.timestamp)
+        Record(id: r.sourceID, kind: kindName(r.kind), name: r.name, level: r.level, charging: r.isCharging, at: r.timestamp,
+               symbol: r.symbol)
     }
 
     private static func reading(_ r: Record) -> Reading? {
         guard let kind = ["device": SourceKind.device, "accessory": .accessory, "mac": .mac][r.kind] else { return nil }
-        return Reading(sourceID: r.id, kind: kind, name: r.name, level: r.level, isCharging: r.charging, timestamp: r.at)
+        return Reading(sourceID: r.id, kind: kind, name: r.name, level: r.level, isCharging: r.charging,
+                       symbol: r.symbol, timestamp: r.at)
     }
 
     private static func kindName(_ k: SourceKind) -> String {
