@@ -37,10 +37,16 @@ public final class AppSettings: ObservableObject {
         didSet { store.set(notificationsEnabled, forKey: Key.notifications) }
     }
 
+    /// JuicyBar's icon in the Dock while it runs. On by default; off makes it a menu-bar-only app.
+    @Published public var showInDock: Bool {
+        didSet { store.set(showInDock, forKey: Key.showInDock) }
+    }
+
     public init(store: SettingsStore) {
         self.store = store
         threshold = Self.clamp(store.integer(forKey: Key.threshold) ?? Self.defaultThreshold)
         notificationsEnabled = store.bool(forKey: Key.notifications) ?? true
+        showInDock = store.bool(forKey: Key.showInDock) ?? true
     }
 
     /// True the first time it is asked, false afterwards: lets the app apply the "launch at login
@@ -56,6 +62,7 @@ public final class AppSettings: ObservableObject {
     enum Key {
         static let threshold = "settings.threshold"
         static let notifications = "settings.notificationsEnabled"
+        static let showInDock = "settings.showInDock"
         static let launchDefaultApplied = "settings.launchAtLoginDefaultApplied"
     }
 }

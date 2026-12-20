@@ -15,6 +15,7 @@ final class AppSettingsTests: XCTestCase {
         let s = AppSettings(store: MemoryStore())
         XCTAssertEqual(s.threshold, AppSettings.defaultThreshold)
         XCTAssertTrue(s.notificationsEnabled)
+        XCTAssertTrue(s.showInDock)
     }
 
     func testChangesSurviveARestart() {
@@ -22,9 +23,11 @@ final class AppSettingsTests: XCTestCase {
         let first = AppSettings(store: store)
         first.threshold = 30
         first.notificationsEnabled = false
+        first.showInDock = false
         let second = AppSettings(store: store)
         XCTAssertEqual(second.threshold, 30)
         XCTAssertFalse(second.notificationsEnabled)
+        XCTAssertFalse(second.showInDock)
     }
 
     func testThresholdIsClampedWhenSetAndWhenLoaded() {
