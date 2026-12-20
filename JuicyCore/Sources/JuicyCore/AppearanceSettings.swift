@@ -37,6 +37,9 @@ public enum AccentPalette: String, CaseIterable, Sendable {
         }
     }
 
+    /// Name of the alternate app icon in the asset catalog; nil for iris, the bundled default icon.
+    public var appIconName: String? { self == .iris ? nil : "AppIcon-\(rawValue)" }
+
     /// Swatch gradient start/end (0xRRGGBB), from the mockup swatches.
     public var gradient: (start: UInt32, end: UInt32) {
         switch self {

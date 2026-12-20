@@ -43,6 +43,8 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-citrus AppIcon-lime AppIcon-berry AppIcon-ocean
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
   JuicyWidget:
     type: app-extension
     platform: macOS

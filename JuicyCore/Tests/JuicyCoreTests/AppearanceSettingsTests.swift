@@ -61,4 +61,10 @@ final class AppearanceSettingsTests: XCTestCase {
         XCTAssertEqual(AccentPalette.iris.solid(dark: false), 0x6b5bff)
         XCTAssertEqual(AccentPalette.iris.solid(dark: true), 0x8f82ff)
     }
+
+    func testAppIconNames() {
+        XCTAssertNil(AccentPalette.iris.appIconName)
+        XCTAssertEqual(AccentPalette.allCases.dropFirst().map(\.appIconName),
+                       ["AppIcon-citrus", "AppIcon-lime", "AppIcon-berry", "AppIcon-ocean"])
+    }
 }
