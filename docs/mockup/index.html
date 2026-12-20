@@ -225,8 +225,8 @@ h1.big{font-family:var(--round);font-weight:800;font-size:28px;letter-spacing:-.
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.5M12 7.6v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-cam" viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="2.2" fill="currentColor"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="currentColor"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L5 13.5h6L10 22l8-11.5h-6z" fill="currentColor"/></symbol>
-    <!-- menu bar glyph: battery with juice wave -->
-    <symbol id="i-mb" viewBox="0 0 26 14"><rect x=".75" y=".75" width="21.5" height="12.5" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="23.3" y="4.6" width="2" height="4.8" rx="1" fill="currentColor"/><path d="M3 10.3V8.2c2-1.6 3.6-1.6 5.4 0s3.6 1.6 5.4 0 3.4-1.4 5-.2v2.3a1.2 1.2 0 01-1.2 1.2H4.2A1.2 1.2 0 013 10.3z" fill="currentColor"/></symbol>
+    <!-- menu bar glyph: drop with two wavy juice notches -->
+    <symbol id="i-mb" viewBox="18 4 64 88"><path d="M50.0 12.0 C58.0 25.0 76.0 42.0 76.0 60.0 A26.0 26.0 0 1 1 24.0 60.0 C24.0 42.0 42.0 25.0 50.0 12.0 Z" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><path d="M32.0 51.2 L34.0 49.9 L36.0 49.6 L38.0 49.6 L40.0 49.6 L42.0 49.9 L44.0 50.3 L46.0 50.8 L48.0 51.3 L50.0 52.0 L52.0 52.6 L54.0 53.2 L56.0 53.7 L58.0 54.0 L60.0 54.3 L62.0 54.4 L64.0 54.3 L66.0 54.0 L68.0 53.7 L68.0 63.7 L66.0 64.0 L64.0 64.3 L62.0 64.4 L60.0 64.3 L58.0 64.0 L56.0 63.7 L54.0 63.2 L52.0 62.6 L50.0 62.0 L48.0 61.3 L46.0 60.8 L44.0 60.3 L42.0 59.9 L40.0 59.6 L38.0 59.6 L36.0 59.6 L34.0 59.9 L32.0 60.3 Z M32.0 66.3 L34.0 65.9 L36.0 65.6 L38.0 65.6 L40.0 65.6 L42.0 65.9 L44.0 66.3 L46.0 66.8 L48.0 67.3 L50.0 68.0 L52.0 68.6 L54.0 69.2 L56.0 69.7 L58.0 70.0 L60.0 70.3 L62.0 70.4 L64.0 70.3 L66.0 70.0 L66.0 72.0 L64.0 74.2 L62.0 76.0 L60.0 77.3 L58.0 78.3 L56.0 79.0 L54.0 79.6 L52.0 79.9 L50.0 80.0 L48.0 79.9 L46.0 79.6 L44.0 79.0 L42.0 78.3 L40.0 77.3 L38.0 76.0 L36.0 74.2 L34.0 72.0 L32.0 68.7 Z" fill="currentColor"/></symbol>
   </defs>
 </svg>
 
@@ -239,7 +239,7 @@ h1.big{font-family:var(--round);font-weight:800;font-size:28px;letter-spacing:-.
 <!-- 1 POPOVER -->
 <section class="section">
   <h2>1 · Pannello nella barra dei menu</h2>
-  <p class="lead">Si apre cliccando l'icona. Raggruppato per tipo, ordine fisso. Una riga per AirPods (sinistro / destro / custodia). Le letture vecchie sono in grigio con l'età. L'icona in barra è una batteria con "succo": quando qualcosa scende sotto la soglia diventa rossa e mostra la percentuale.</p>
+  <p class="lead">Si apre cliccando l'icona. Raggruppato per tipo, ordine fisso. Una riga per AirPods (sinistro / destro / custodia). Le letture vecchie sono in grigio con l'età. L'icona in barra è una goccia di succo con due tacche ondulate: quando qualcosa scende sotto la soglia diventa rossa e mostra la percentuale.</p>
   <div class="row">
     <div><div class="stage light" id="pop-light"></div><div class="cap">Chiaro · barre · densità normale · Apple Watch sotto soglia</div></div>
     <div><div class="stage dark" id="pop-dark"></div><div class="cap">Scuro · stesso stato</div></div>
@@ -333,10 +333,8 @@ function iconSVG(p){
   const [a,b] = PAL[p], id = "g"+p+Math.random().toString(36).slice(2,6);
   return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
   <rect width="100" height="100" rx="23" fill="url(#${id})"/>
-  <rect x="17" y="31" width="58" height="38" rx="11" fill="rgba(255,255,255,.22)" stroke="white" stroke-width="5"/>
-  <rect x="78" y="42" width="7" height="16" rx="3.5" fill="white"/>
-  <path d="M23 60v-6c6-5 11-5 16.5 0s11 5 16.5 0 10-4.5 13-.8V60a4 4 0 01-4 4H27a4 4 0 01-4-4z" fill="white"/>
-  <circle cx="34" cy="44" r="3" fill="white" opacity=".85"/><circle cx="44" cy="40" r="2" fill="white" opacity=".7"/>`;
+  <path d="M50.0 12.0 C58.0 25.0 76.0 42.0 76.0 60.0 A26.0 26.0 0 1 1 24.0 60.0 C24.0 42.0 42.0 25.0 50.0 12.0 Z" fill="white" opacity=".35"/>
+  <path d="M26.0 50.0 L28.0 49.2 L30.0 48.6 L32.0 48.0 L34.0 47.5 L36.0 47.3 L38.0 47.2 L40.0 47.3 L42.0 47.5 L44.0 48.0 L46.0 48.6 L48.0 49.2 L50.0 50.0 L52.0 50.7 L54.0 51.4 L56.0 51.9 L58.0 52.4 L60.0 52.7 L62.0 52.8 L64.0 52.7 L66.0 52.4 L68.0 51.9 L70.0 51.4 L72.0 50.7 L74.0 50.0 L74.0 62.0 L72.0 62.7 L70.0 63.4 L68.0 63.9 L66.0 64.4 L64.0 64.7 L62.0 64.8 L60.0 64.7 L58.0 64.4 L56.0 63.9 L54.0 63.4 L52.0 62.7 L50.0 62.0 L48.0 61.2 L46.0 60.6 L44.0 60.0 L42.0 59.5 L40.0 59.3 L38.0 59.2 L36.0 59.3 L34.0 59.5 L32.0 60.0 L30.0 60.6 L28.0 61.2 L26.0 62.0 Z M26.0 66.5 L28.0 65.7 L30.0 65.1 L32.0 64.5 L34.0 64.0 L36.0 63.8 L38.0 63.7 L40.0 63.8 L42.0 64.0 L44.0 64.5 L46.0 65.1 L48.0 65.7 L50.0 66.5 L52.0 67.2 L54.0 67.9 L56.0 68.4 L58.0 68.9 L60.0 69.2 L62.0 69.3 L64.0 69.2 L66.0 68.9 L68.0 68.4 L70.0 67.9 L72.0 67.2 L74.0 66.5 L74.0 70.0 L72.0 73.8 L70.0 76.6 L68.0 78.7 L66.0 80.4 L64.0 81.9 L62.0 83.0 L60.0 84.0 L58.0 84.7 L56.0 85.3 L54.0 85.6 L52.0 85.9 L50.0 86.0 L48.0 85.9 L46.0 85.6 L44.0 85.3 L42.0 84.7 L40.0 84.0 L38.0 83.0 L36.0 81.9 L34.0 80.4 L32.0 78.7 L30.0 76.6 L28.0 73.8 L26.0 70.0 Z" fill="white"/>`;
 }
 document.querySelectorAll("svg.appicon").forEach(s=>s.innerHTML=iconSVG(s.dataset.pal));
 
@@ -379,8 +377,8 @@ function ringEl(p,c){ c=c||col(p); return `<div class="ringwrap"><div class="rin
 function popover({rings=false, compact=false, alert=true}={}){
   const data = alert ? DATA : DATA.map(([g,l])=>[g,l.filter(d=>!d.stale)]);
   const body = data.map(([g,l])=>`<div class="eyebrow">${g}</div>`+l.map((d,k)=>devRow(d,rings,g==="Dispositivi"&&k===1&&!compact)).join("")).join("");
-  const mb = alert ? `<span class="mbx alert"><svg width="24" height="13"><use href="#i-mb"/></svg>12%</span>`
-                   : `<span class="mbx"><svg width="24" height="13"><use href="#i-mb"/></svg></span>`;
+  const mb = alert ? `<span class="mbx alert"><svg width="10" height="14"><use href="#i-mb"/></svg>12%</span>`
+                   : `<span class="mbx"><svg width="10" height="14"><use href="#i-mb"/></svg></span>`;
   return `<div class="menubar"><span class="mi">⌘</span><span class="mi">Wi-Fi</span>${mb}<span class="mi">ven 18 dic 10:41</span></div>
   <div class="glass pop ${compact?'compact':''}">
     <div class="pophead"><b>JuicyBar</b><span class="sp"></span><span class="ib h" title="Aggiorna">⟳</span></div>

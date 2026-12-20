@@ -66,10 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "battery.75percent",
-                                accessibilityDescription: String(localized: "menubar.label"))
-            image?.isTemplate = true
-            button.image = image
+            button.image = MenuBarGlyph.neutral(label: String(localized: "menubar.label"))
             button.target = self
             button.action = #selector(togglePanel)
         }
@@ -123,18 +120,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem?.button else { return }
         switch state {
         case .neutral:
-            let image = NSImage(systemSymbolName: "battery.75percent",
-                                accessibilityDescription: String(localized: "menubar.label"))
-            image?.isTemplate = true
-            button.image = image
+            button.image = MenuBarGlyph.neutral(label: String(localized: "menubar.label"))
             button.attributedTitle = NSAttributedString(string: "")
         case .low(let percent):
-            let config = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
-            let image = NSImage(systemSymbolName: "battery.25percent",
-                                accessibilityDescription: String(format: String(localized: "menubar.low"), percent))?
-                .withSymbolConfiguration(config)
-            image?.isTemplate = false
-            button.image = image
+            button.image = MenuBarGlyph.tinted(
+                .systemRed, label: String(format: String(localized: "menubar.low"), percent))
             button.attributedTitle = NSAttributedString(
                 string: " \(percent)%", attributes: [.foregroundColor: NSColor.systemRed,
                                                    .font: NSFont.menuBarFont(ofSize: 0)])
