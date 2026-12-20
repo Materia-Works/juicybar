@@ -6,6 +6,7 @@
     "accent.iris" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Iris"}}, "en": {"stringUnit": {"state": "translated", "value": "Iris"}}}},
     "accent.lime" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Lime"}}, "en": {"stringUnit": {"state": "translated", "value": "Lime"}}}},
     "accent.ocean" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Oceano"}}, "en": {"stringUnit": {"state": "translated", "value": "Ocean"}}}},
+    "accent.graphite" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Grafite"}}, "en": {"stringUnit": {"state": "translated", "value": "Graphite"}}}},
     "airpods.case" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Custodia"}}, "en": {"stringUnit": {"state": "translated", "value": "Case"}}}},
     "airpods.left" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "S"}}, "en": {"stringUnit": {"state": "translated", "value": "L"}}}},
     "airpods.right" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "D"}}, "en": {"stringUnit": {"state": "translated", "value": "R"}}}},

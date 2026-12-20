@@ -21,10 +21,10 @@ public enum Density: String, CaseIterable, Sendable {
     public var showsSubtitle: Bool { self == .normal }
 }
 
-/// The 5 accent swatches of the mockup's Aspetto screen. Plain values, so a widget target can reuse them.
+/// The 6 accent swatches of the mockup's Aspetto screen. Plain values, so a widget target can reuse them.
 /// Status colours (green/amber/red) are deliberately not part of this.
 public enum AccentPalette: String, CaseIterable, Sendable {
-    case iris, citrus, lime, berry, ocean
+    case iris, citrus, lime, berry, ocean, graphite
 
     /// Names as in the mockup (Italian; the app localises them by key `accent.<rawValue>`).
     public var italianName: String {
@@ -34,6 +34,7 @@ public enum AccentPalette: String, CaseIterable, Sendable {
         case .lime: return "Lime"
         case .berry: return "Frutti di bosco"
         case .ocean: return "Oceano"
+        case .graphite: return "Grafite"
         }
     }
 
@@ -48,11 +49,13 @@ public enum AccentPalette: String, CaseIterable, Sendable {
         case .lime: return (0x5ee7a0, 0x0e8f9f)
         case .berry: return (0xff7eb3, 0x9b4dff)
         case .ocean: return (0x4facfe, 0x00c6c2)
+        case .graphite: return (0x6e6e78, 0x2c2c33)
         }
     }
 
     /// Solid accent (0xRRGGBB). Iris is the mockup's --acc light/dark; citrus, lime and berry are its
-    /// `.acc-*` overrides (same in both themes); ocean has no mockup override: mid-point of its swatch.
+    /// `.acc-*` overrides (same in both themes); ocean has no mockup override: mid-point of its swatch;
+    /// graphite (the app-icon palette of the mockup) is a dark grey in light mode, a light grey in dark mode.
     public func solid(dark: Bool) -> UInt32 {
         switch self {
         case .iris: return dark ? 0x8f82ff : 0x6b5bff
@@ -60,6 +63,7 @@ public enum AccentPalette: String, CaseIterable, Sendable {
         case .lime: return 0x12a37a
         case .berry: return 0xd6408f
         case .ocean: return 0x1a9be0
+        case .graphite: return dark ? 0xa8a8b4 : 0x4a4a54
         }
     }
 }

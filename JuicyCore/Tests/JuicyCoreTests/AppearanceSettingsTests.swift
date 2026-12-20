@@ -56,7 +56,7 @@ final class AppearanceSettingsTests: XCTestCase {
     }
 
     func testPaletteMatchesTheMockup() {
-        XCTAssertEqual(AccentPalette.allCases.map(\.italianName), ["Iris", "Agrumi", "Lime", "Frutti di bosco", "Oceano"])
+        XCTAssertEqual(AccentPalette.allCases.map(\.italianName), ["Iris", "Agrumi", "Lime", "Frutti di bosco", "Oceano", "Grafite"])
         XCTAssertEqual(AccentPalette.citrus.gradient.start, 0xffb347)
         XCTAssertEqual(AccentPalette.iris.solid(dark: false), 0x6b5bff)
         XCTAssertEqual(AccentPalette.iris.solid(dark: true), 0x8f82ff)
@@ -65,6 +65,6 @@ final class AppearanceSettingsTests: XCTestCase {
     func testAppIconNames() {
         XCTAssertNil(AccentPalette.iris.appIconName)
         XCTAssertEqual(AccentPalette.allCases.dropFirst().map(\.appIconName),
-                       ["AppIcon-citrus", "AppIcon-lime", "AppIcon-berry", "AppIcon-ocean"])
+                       ["AppIcon-citrus", "AppIcon-lime", "AppIcon-berry", "AppIcon-ocean", "AppIcon-graphite"])
     }
 }
