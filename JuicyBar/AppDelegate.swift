@@ -83,6 +83,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { AppMenu.applyDockPolicy(show: show) }
         })
 
+        // The app icon follows the accent: applied now and on every change.
+        settingsObservers.append(appearance.$accent.removeDuplicates().sink { palette in
+            DispatchQueue.main.async { AppIconPalette.apply(palette) }
+        })
+
         // A rename or hide shows in the panel at once, not at the next sweep.
         preferencesSub = devicePreferences.didChange.receive(on: DispatchQueue.main).sink { [weak self] in
             self?.publish()

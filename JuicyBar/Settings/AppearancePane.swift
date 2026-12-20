@@ -1,8 +1,8 @@
 import SwiftUI
 import JuicyCore
 
-/// Settings → Aspetto (mockup section 5). The "Icona dell'app" group of the mockup is intentionally
-/// absent: the app-icon palettes belong to ticket #18, which waits for the icon redesign (#3).
+/// Settings → Aspetto (mockup section 5). There is no "Icona dell'app" group: the app icon follows the
+/// accent colour (see AppIconPalette).
 struct AppearancePane: View {
     @ObservedObject var appearance: AppearanceSettings
     let theme: Theme
