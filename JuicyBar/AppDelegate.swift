@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         viewModel.onRefresh = { [weak self] in self?.refresh() }
-        viewModel.onSettings = { [weak self] in self?.panel.close(); self?.settingsWindow.show() }
+        viewModel.onSettings = { [weak self] in self?.openSettings() }
         viewModel.onQuit = { NSApp.terminate(nil) }
         viewModel.onAddDevice = { [weak self] in self?.addDevice.show() }
         addDevice.canAutoOpen = { [weak self] in self?.welcome.gate.allowsAutoOpenWizard ?? true }
@@ -76,6 +76,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.publish() } },
                              settings.$notificationsEnabled.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.publish() } }]
+
+        // Dock icon: applied now (the publisher emits the stored value) and on every toggle.
+        NSApp.mainMenu = AppMenu.make(target: self, settings: #selector(openSettings))
+        settingsObservers.append(settings.$showInDock.removeDuplicates().sink { show in
+            DispatchQueue.main.async { AppMenu.applyDockPolicy(show: show) }
+        })
 
         // A rename or hide shows in the panel at once, not at the next sweep.
         preferencesSub = devicePreferences.didChange.receive(on: DispatchQueue.main).sink { [weak self] in
@@ -106,6 +112,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func togglePanel() {
         guard let button = statusItem.button else { return }
         panel.toggle(below: button)
+    }
+
+    @objc private func openSettings() {
+        panel.close()
+        settingsWindow.show()
+    }
+
+    /// A click on the Dock icon opens the panel under the menu-bar drop.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if let button = statusItem?.button, !panel.isVisible { panel.show(below: button) }
+        return false
     }
 
     /// Pushes the current panel state to the panel and runs the below-Soglia rules on it.

@@ -115,6 +115,9 @@ private struct GeneralPane: View {
                             .toggleStyle(.themed(theme)).labelsHidden()
                     }
                 }
+                SettingsRow(title: "settings.dock.title", detail: "settings.dock.detail", theme: theme) {
+                    Toggle("", isOn: $settings.showInDock).toggleStyle(.themed(theme)).labelsHidden()
+                }
             }
             SettingsGroup(title: "settings.general.group.alerts", theme: theme) {
                 SettingsRow(title: "settings.threshold.title", detail: "settings.threshold.detail", theme: theme) {
