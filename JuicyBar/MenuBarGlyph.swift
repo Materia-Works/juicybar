@@ -1,8 +1,9 @@
 import AppKit
+import JuicyCore
 
 /// The JuicyBar drop shown in the menu bar (asset `MenuBarDrop`, a vector template image).
 enum MenuBarGlyph {
-    /// Menu-bar height of the drop, in points; the width follows the artwork's aspect.
+    /// Menu-bar height of the drop, in points; the width follows the artwork's aspect (see `MenuBarGlyphSize`).
     private static let height: CGFloat = 17
 
     /// Neutral state: a template image, so macOS tints it for light/dark menu bars.
@@ -29,8 +30,7 @@ enum MenuBarGlyph {
 
     private static func base() -> NSImage? {
         guard let image = NSImage(named: "MenuBarDrop")?.copy() as? NSImage else { return nil }
-        let aspect = image.size.height > 0 ? image.size.width / image.size.height : 1
-        image.size = NSSize(width: height * aspect, height: height)
+        image.size = MenuBarGlyphSize.fitting(image.size, height: height)
         return image
     }
 }
