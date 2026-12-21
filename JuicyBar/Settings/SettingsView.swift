@@ -115,13 +115,20 @@ private struct GeneralPane: View {
     @ObservedObject var launchAtLogin: LaunchAtLogin
     let theme: Theme
 
+    private var launchAtLoginDetail: LocalizedStringKey {
+        switch launchAtLogin.problem {
+        case .needsApproval: return "settings.launchAtLogin.attention"
+        case .refused: return "settings.launchAtLogin.refused"
+        case nil: return "settings.launchAtLogin.detail"
+        }
+    }
+
     var body: some View {
         PaneScaffold(title: "settings.section.general", lead: "settings.general.lead", theme: theme) {
             SettingsGroup(title: "settings.general.group.startup", theme: theme) {
-                SettingsRow(title: "settings.launchAtLogin.title", detail: launchAtLogin.needsAttention
-                            ? "settings.launchAtLogin.attention" : "settings.launchAtLogin.detail", theme: theme) {
+                SettingsRow(title: "settings.launchAtLogin.title", detail: launchAtLoginDetail, theme: theme) {
                     HStack(spacing: 10) {
-                        if launchAtLogin.needsAttention {
+                        if launchAtLogin.problem != nil {
                             Button(action: launchAtLogin.openLoginItems) { Text("welcome.openSettings") }
                                 .buttonStyle(.themed(theme, size: .small))
                         }

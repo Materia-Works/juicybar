@@ -96,6 +96,7 @@
     "menu.about" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Informazioni su JuicyBar"}}, "en": {"stringUnit": {"state": "translated", "value": "About JuicyBar"}}}},
     "menu.settings" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Impostazioni…"}}, "en": {"stringUnit": {"state": "translated", "value": "Settings\u2026"}}}},
     "menu.quit" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Esci da JuicyBar"}}, "en": {"stringUnit": {"state": "translated", "value": "Quit JuicyBar"}}}},
+    "settings.launchAtLogin.refused" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "macOS non ha accettato. Togli JuicyBar da Elementi login, poi riaccendi"}}, "en": {"stringUnit": {"state": "translated", "value": "macOS did not accept it. Remove JuicyBar from Login Items, then turn this on again"}}}},
     "settings.launchAtLogin.title" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Apri all'avvio"}}, "en": {"stringUnit": {"state": "translated", "value": "Launch at login"}}}},
     "settings.notifications.group" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Batteria bassa"}}, "en": {"stringUnit": {"state": "translated", "value": "Low battery"}}}},
     "settings.notifications.lead" : {"localizations": {"it": {"stringUnit": {"state": "translated", "value": "Quando avvisarti che una batteria è scarica."}}, "en": {"stringUnit": {"state": "translated", "value": "When to tell you a battery is low."}}}},
