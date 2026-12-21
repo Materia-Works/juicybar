@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Made by Materia Works.** The Settings sidebar shows the logo of Materia Works, the name behind JuicyBar and the seller on Polar, above the version, with a light and a dark drawing. The README carries it too. _tests: green_
+
 ## 1.0.0 (2026-12-21)
 
 - **Menu-bar app with this Mac's battery (#2).** First end-to-end path: glass panel from the menu bar showing the MacBook's level, colour band and charging state, refreshed every 5 minutes or on demand, in Italian and English. Lays down the UI-free battery model (`JuicyCore`) every later source plugs into, and its test harness. _tests: green_

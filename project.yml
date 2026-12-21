@@ -131,6 +131,7 @@ targets:
           - AddDeviceView.swift
           - Settings/**
           - Resources/Localizable.xcstrings
+          - Assets.xcassets/**   # the Materia Works logo in the Settings sidebar
         excludes:
           - Settings/SettingsWindowController.swift
     dependencies:

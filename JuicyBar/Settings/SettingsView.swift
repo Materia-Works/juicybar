@@ -80,6 +80,10 @@ struct SettingsView: View {
                 .accessibilityAddTraits(selection == section ? .isSelected : [])
             }
             Spacer()
+            // The parent brand. The asset has a light and a dark drawing; much smaller and "WORKS" is unreadable.
+            Image("MateriaWorks").resizable().scaledToFit().frame(width: 148)
+                .padding(.horizontal, 10).padding(.bottom, 10)
+                .accessibilityLabel(Text(verbatim: "Materia Works"))
             foot.font(.system(size: 11)).foregroundStyle(theme.text2).padding(.horizontal, 10)
         }
         .padding(.horizontal, 10).padding(.top, 52).padding(.bottom, 14)

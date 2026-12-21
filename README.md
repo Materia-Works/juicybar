@@ -31,3 +31,10 @@ open JuicyBar.xcodeproj
 ```
 
 Set your own signing team in `project.yml`. Tests: `cd JuicyCore && swift test`. Documents: [plan](docs/PLAN.md), [glossary](GLOSSARY.md), [decisions](docs/adr), [releasing](docs/RELEASING.md).
+
+---
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/materia-works-dark.svg">
+  <img src="docs/images/materia-works-light.svg" alt="Made by Materia Works" height="72">
+</picture>
