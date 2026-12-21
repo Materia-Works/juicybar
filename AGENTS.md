@@ -6,7 +6,7 @@ Mac menu-bar app showing the battery of every Apple device the owner has. Plan: 
 
 ### Issue tracker
 
-GitHub Issues of Vahn84/juicybar, always run `gh` as Vahn84. See `docs/agents/issue-tracker.md`.
+GitHub Issues of Materia-Works/juicybar, always run `gh` as Vahn84. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

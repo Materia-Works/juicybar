@@ -21,3 +21,5 @@
 - The Sparkle private key, account `juicybar`. **Keep a backup outside this Mac.** Every installed app only trusts updates signed with it. Export: `generate_keys --account juicybar -x <file>`; restore: `generate_keys --account juicybar -f <file>`. Delete the exported file once it is stored. `generate_keys` is in `build/SourcePackages/artifacts/sparkle/Sparkle/bin/`.
 
 There is no CI: releases come from the owner's Mac. Revisit when someone else needs to release.
+
+Never create a repository named `juicybar` under Vahn84: JuicyBar 1.0.0 looks for updates at `Vahn84/juicybar`, and GitHub forwards that address to Materia-Works only while the name stays free.

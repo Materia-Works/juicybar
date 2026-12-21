@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 identity="Developer ID Application: Fabio Cingolani (564GNZ95ST)"
 profile=juicybar          # notarytool keychain profile
 key_account=juicybar      # Sparkle signing key in the login keychain
-repo=Vahn84/juicybar
+repo=Materia-Works/juicybar
 version=$(sed -n 's/^    MARKETING_VERSION: "\(.*\)"$/\1/p' project.yml)
 build=$(sed -n 's/^    CURRENT_PROJECT_VERSION: "\(.*\)"$/\1/p' project.yml)
 [[ -n "$version" && -n "$build" ]] || { echo "no version in project.yml"; exit 1; }

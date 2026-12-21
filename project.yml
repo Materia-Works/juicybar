@@ -39,7 +39,7 @@ targets:
         NSLocalNetworkUsageDescription: Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale.
         NSBonjourServices: [_apple-mobdev2._tcp]
         JuicyAppGroup: $(TeamIdentifierPrefix)com.vahn84.juicybar
-        SUFeedURL: https://github.com/Vahn84/juicybar/releases/latest/download/appcast.xml
+        SUFeedURL: https://github.com/Materia-Works/juicybar/releases/latest/download/appcast.xml
         SUPublicEDKey: QqVrHKRZsNPnhU7DKg+vThx+g2k19Au2bJnmH99aLqU=
         SUEnableAutomaticChecks: true
         SUVerifyUpdateBeforeExtraction: true
