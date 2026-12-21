@@ -36,10 +36,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = AppSettings(store: UserDefaults.standard)
     private let appearance = AppearanceSettings(store: UserDefaults.standard)
     private let launchAtLogin = LaunchAtLogin()
+    private lazy var updater = Updater()
     private lazy var settingsWindow = SettingsWindowController(
         settings: settings, appearance: appearance, launchAtLogin: launchAtLogin,
         devices: SettingsDevices(preferences: devicePreferences, known: { [battery] in battery.knownDevices },
-                                 addDevice: { [weak self] in self?.addDevice.show() }))
+                                 addDevice: { [weak self] in self?.addDevice.show() }),
+        checkForUpdates: { [weak self] in self?.updater.checkNow() })
     private var preferencesSub: AnyCancellable?
     private var timer: Timer?
     private var cameraTimer: Timer?
@@ -100,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.refresh() }
         }
         startCameraBoost()
+        _ = updater   // starts the scheduled update checks
     }
 
     /// Every 10 s: is an iPhone in use as Continuity Camera? If so it is read once a minute.

@@ -4,9 +4,17 @@ options:
   deploymentTarget:
     macOS: "14.0"
   developmentLanguage: it
+settings:
+  base:
+    # One place for the version. Every release needs a higher CURRENT_PROJECT_VERSION: Sparkle compares that one.
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "5"
 packages:
   JuicyCore:
     path: JuicyCore
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.0
 targets:
   JuicyBar:
     type: application
@@ -15,6 +23,7 @@ targets:
       - path: JuicyBar
     dependencies:
       - package: JuicyCore
+      - package: Sparkle
       - sdk: IOBluetooth.framework
       - target: JuicyWidget
     info:
@@ -30,6 +39,10 @@ targets:
         NSLocalNetworkUsageDescription: Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale.
         NSBonjourServices: [_apple-mobdev2._tcp]
         JuicyAppGroup: $(TeamIdentifierPrefix)com.vahn84.juicybar
+        SUFeedURL: https://github.com/Vahn84/juicybar/releases/latest/download/appcast.xml
+        SUPublicEDKey: QqVrHKRZsNPnhU7DKg+vThx+g2k19Au2bJnmH99aLqU=
+        SUEnableAutomaticChecks: true
+        SUVerifyUpdateBeforeExtraction: true
     entitlements:
       path: JuicyBar/JuicyBar.entitlements
       properties:
@@ -38,8 +51,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar
         PRODUCT_NAME: JuicyBar
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "4"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
         DEVELOPMENT_TEAM: 564GNZ95ST
@@ -48,6 +59,15 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-citrus AppIcon-lime AppIcon-berry AppIcon-ocean AppIcon-graphite
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+      configs:
+        Release: &release   # what scripts/release.sh ships: Developer ID, hardened runtime, Apple silicon and Intel
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Developer ID Application"
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+          OTHER_CODE_SIGN_FLAGS: --timestamp
+          ENABLE_HARDENED_RUNTIME: YES
+          ARCHS: arm64 x86_64
+          ONLY_ACTIVE_ARCH: NO
   JuicyWidget:
     type: app-extension
     platform: macOS
@@ -79,8 +99,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar.widget
         PRODUCT_NAME: JuicyWidget
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "4"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
         DEVELOPMENT_TEAM: 564GNZ95ST
@@ -88,6 +106,8 @@ targets:
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
+      configs:
+        Release: *release
   JuicyBarSnapshots:
     # Developer-only host that draws the app's views into PNGs (scripts/snapshots.sh). Not shipped, not in the JuicyBar scheme.
     type: application
