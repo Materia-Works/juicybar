@@ -43,6 +43,9 @@ targets:
         SUPublicEDKey: QqVrHKRZsNPnhU7DKg+vThx+g2k19Au2bJnmH99aLqU=
         SUEnableAutomaticChecks: true
         SUVerifyUpdateBeforeExtraction: true
+        # Polar: both values are public. Empty until the Polar account exists; scripts/release.sh refuses to go on without them.
+        JuicyPolarOrganization: ""
+        JuicyCheckoutURL: ""
     entitlements:
       path: JuicyBar/JuicyBar.entitlements
       properties:
@@ -123,6 +126,8 @@ targets:
           - PanelController.swift
           - PermissionStatus.swift
           - WelcomeView.swift
+          - LicenseEntry.swift
+          - TrialEndedView.swift
           - AddDeviceView.swift
           - Settings/**
           - Resources/Localizable.xcstrings

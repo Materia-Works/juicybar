@@ -76,7 +76,16 @@ public final class WidgetSnapshotPublisher: @unchecked Sendable {
     /// A failed write is not remembered, so the next publish tries again, and does not trigger a reload.
     @discardableResult
     public func publish(_ state: PanelState, now: Date = Date()) -> Bool {
-        let snapshot = WidgetSnapshot(state: state, staleAfter: staleAfter, now: now)
+        publish(WidgetSnapshot(state: state, staleAfter: staleAfter, now: now))
+    }
+
+    /// The Prova is over: the widgets show that and no battery levels.
+    @discardableResult
+    public func publishTrialEnded(now: Date = Date()) -> Bool {
+        publish(WidgetSnapshot(generatedAt: now, staleAfter: staleAfter, rows: [], trialEnded: true))
+    }
+
+    private func publish(_ snapshot: WidgetSnapshot) -> Bool {
         let changed: Bool = lock.withLock {
             if let last, last.sameContent(as: snapshot) { return false }
             guard (try? store.write(snapshot)) != nil else { return false }

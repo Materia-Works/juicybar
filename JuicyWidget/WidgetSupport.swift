@@ -1,14 +1,15 @@
 import SwiftUI
 import JuicyCore
 
-/// Empty state, shown until the app has written a first snapshot or when nothing is visible.
+/// Shown when there is nothing to list: no snapshot yet, nothing visible, or the Prova is over.
 struct EmptyWidgetView: View {
+    let snapshot: WidgetSnapshot
     let style: WidgetStyle
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: "battery.0percent").font(.system(size: 22)).foregroundStyle(style.secondary)
-            Text("widget.empty").font(.system(size: 12)).multilineTextAlignment(.center)
+            Image(systemName: snapshot.trialEnded ? "key.fill" : "battery.0percent").font(.system(size: 22)).foregroundStyle(style.secondary)
+            Text(snapshot.trialEnded ? "widget.trialEnded" : "widget.empty").font(.system(size: 12)).multilineTextAlignment(.center)
                 .foregroundStyle(style.secondary)
         }
     }

@@ -81,6 +81,22 @@
         }
       }
     },
+    "widget.trialEnded": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova finita"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trial ended"
+          }
+        }
+      }
+    },
     "widget.lastReading": {
       "localizations": {
         "it": {

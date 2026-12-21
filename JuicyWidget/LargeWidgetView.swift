@@ -12,7 +12,7 @@ struct LargeWidgetView: View {
         let sections = entry.snapshot.sections(for: .large, at: entry.date)
         Group {
             if sections.isEmpty {
-                EmptyWidgetView(style: style)
+                EmptyWidgetView(snapshot: entry.snapshot, style: style)
             } else {
                 ViewThatFits(in: .vertical) {
                     list(sections, style: style, roomy: true)

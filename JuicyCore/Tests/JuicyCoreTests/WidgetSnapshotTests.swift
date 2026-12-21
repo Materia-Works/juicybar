@@ -72,7 +72,7 @@ final class WidgetSnapshotTests: XCTestCase {
             .init(name: "iPhone", level: 31, isCharging: true, takenAt: t0, kind: .device, symbol: "iphone")])
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .secondsSince1970
         let json = try JSONSerialization.jsonObject(with: enc.encode(snap)) as! [String: Any]
-        XCTAssertEqual(Set(json.keys), ["version", "generatedAt", "staleAfter", "rows"])
+        XCTAssertEqual(Set(json.keys), ["version", "generatedAt", "staleAfter", "rows", "trialEnded"])
         let row = (json["rows"] as! [[String: Any]])[0]
         XCTAssertEqual(Set(row.keys), ["name", "level", "isCharging", "takenAt", "kind", "symbol"])
     }

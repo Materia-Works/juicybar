@@ -1,8 +1,7 @@
 import SwiftUI
 import JuicyCore
 
-/// Sidebar sections, in mockup order. Later tickets (#13 Aspetto, #14 Dispositivi, #16 Licenza, Info)
-/// replace their placeholder by adding a case to `SettingsView.content`.
+/// Sidebar sections, in mockup order.
 enum SettingsSection: String, CaseIterable, Identifiable {
     case general, appearance, devices, notifications, license, about
     var id: String { rawValue }
@@ -34,14 +33,17 @@ struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var appearance: AppearanceSettings
     @ObservedObject var launchAtLogin: LaunchAtLogin
+    @ObservedObject var license: LicenseModel
+    let buy: (() -> Void)?
     let devices: SettingsDevices
     let checkForUpdates: () -> Void
     @State private var selection: SettingsSection
     @Environment(\.colorScheme) private var scheme
 
     init(settings: AppSettings, appearance: AppearanceSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices,
-         checkForUpdates: @escaping () -> Void = {}, section: SettingsSection = .general) {
+         license: LicenseModel, buy: (() -> Void)?, checkForUpdates: @escaping () -> Void = {}, section: SettingsSection = .general) {
         self.settings = settings; self.appearance = appearance; self.launchAtLogin = launchAtLogin
+        self.license = license; self.buy = buy
         self.devices = devices; self.checkForUpdates = checkForUpdates
         _selection = State(initialValue: section)
     }
@@ -78,9 +80,20 @@ struct SettingsView: View {
                 .accessibilityAddTraits(selection == section ? .isSelected : [])
             }
             Spacer()
+            foot.font(.system(size: 11)).foregroundStyle(theme.text2).padding(.horizontal, 10)
         }
         .padding(.horizontal, 10).padding(.top, 52).padding(.bottom, 14)
         .frame(width: 200)
+    }
+
+    /// "JuicyBar 1.0 · Prova: 5 giorni"; only the version once there is a Licenza.
+    private var foot: Text {
+        let version = Text(verbatim: "JuicyBar \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
+        switch license.state {
+        case .trial(let days): return version + Text(verbatim: " · ") + Text("trial.sidebar \(days)")
+        case .expired: return version + Text(verbatim: " · ") + Text("license.expired.window")
+        case .licensed, .unavailable: return version
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -90,7 +103,7 @@ struct SettingsView: View {
         case .appearance: AppearancePane(appearance: appearance, theme: theme)
         case .devices: DevicesPane(devices: devices, theme: theme)
         case .about: AboutPane(devices: devices, theme: theme, checkForUpdates: checkForUpdates)
-        default: PlaceholderPane(section: selection, theme: theme)
+        case .license: LicensePane(license: license, buy: buy, theme: theme)
         }
     }
 }
@@ -147,15 +160,6 @@ private struct NotificationsPane: View {
                 }
             }
         }
-    }
-}
-
-private struct PlaceholderPane: View {
-    let section: SettingsSection
-    let theme: Theme
-
-    var body: some View {
-        PaneScaffold(title: section.title, lead: "settings.placeholder", theme: theme) { EmptyView() }
     }
 }
 
