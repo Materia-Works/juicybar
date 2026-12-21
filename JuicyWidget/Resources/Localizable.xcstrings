@@ -22,13 +22,13 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I quattro dispositivi più scarichi, ad anello."
+            "value": "I primi quattro dispositivi del pannello, ad anello."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The four lowest devices, as rings."
+            "value": "The first four devices of the panel, as rings."
           }
         }
       }
@@ -54,13 +54,13 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I cinque dispositivi più scarichi, con barra."
+            "value": "I primi cinque dispositivi del pannello, con barra."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The five lowest devices, with a bar."
+            "value": "The first five devices of the panel, with a bar."
           }
         }
       }
@@ -109,6 +109,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Charging"
+          }
+        }
+      }
+    },
+    "widget.large.name": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie · elenco completo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteries · full list"
+          }
+        }
+      }
+    },
+    "widget.large.description": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'elenco del pannello, diviso in sezioni."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The panel's list, split into sections."
+          }
+        }
+      }
+    },
+    "widget.section.devices": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices"
+          }
+        }
+      }
+    },
+    "widget.section.accessories": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessori"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessories"
+          }
+        }
+      }
+    },
+    "widget.section.thisMac": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo Mac"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac"
           }
         }
       }

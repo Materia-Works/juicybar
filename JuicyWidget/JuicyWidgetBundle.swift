@@ -6,6 +6,7 @@ struct JuicyWidgetBundle: WidgetBundle {
     var body: some Widget {
         JuicySmallWidget()
         JuicyMediumWidget()
+        JuicyLargeWidget()
     }
 }
 
@@ -28,5 +29,16 @@ struct JuicyMediumWidget: Widget {
         .configurationDisplayName("widget.medium.name")
         .description("widget.medium.description")
         .supportedFamilies([.systemMedium])
+    }
+}
+
+struct JuicyLargeWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "JuicyBar.large", provider: BatteryTimelineProvider()) { entry in
+            LargeWidgetView(entry: entry)
+        }
+        .configurationDisplayName("widget.large.name")
+        .description("widget.large.description")
+        .supportedFamilies([.systemLarge])
     }
 }

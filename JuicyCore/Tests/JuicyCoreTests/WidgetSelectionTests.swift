@@ -4,30 +4,41 @@ import XCTest
 final class WidgetSelectionTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func row(_ name: String, _ level: Int, taken: TimeInterval = 0, charging: Bool = false) -> WidgetSnapshot.Row {
+    private func row(_ name: String, _ level: Int, taken: TimeInterval = 0, charging: Bool = false,
+                     kind: WidgetSnapshot.Kind = .device) -> WidgetSnapshot.Row {
         .init(name: name, level: level, isCharging: charging, takenAt: t0.addingTimeInterval(-taken),
-              kind: .device, symbol: "iphone")
+              kind: kind, symbol: "iphone")
     }
 
     private func snapshot(_ rows: [WidgetSnapshot.Row], staleAfter: TimeInterval = 420) -> WidgetSnapshot {
         WidgetSnapshot(generatedAt: t0, staleAfter: staleAfter, rows: rows)
     }
 
-    func testSmallShowsTheFourLowestAndMediumTheFiveLowest() {
-        let s = snapshot([row("A", 90), row("B", 10), row("C", 55), row("D", 30), row("E", 20), row("F", 70), row("G", 5)])
-        XCTAssertEqual(s.items(for: .small, at: t0).map(\.name), ["G", "B", "E", "D"])
-        XCTAssertEqual(s.items(for: .medium, at: t0).map(\.name), ["G", "B", "E", "D", "C"])
+    func testEveryWidgetKeepsThePanelOrderWhateverTheLevels() {
+        let names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+        let s = snapshot(zip(names, [90, 10, 55, 30, 20, 70, 5, 40, 80, 1]).map { row($0, $1) })
+        XCTAssertEqual(s.items(for: .small, at: t0).map(\.name), ["A", "B", "C", "D"])
+        XCTAssertEqual(s.items(for: .medium, at: t0).map(\.name), ["A", "B", "C", "D", "E"])
+        XCTAssertEqual(s.items(for: .large, at: t0).map(\.name), ["A", "B", "C", "D", "E", "F", "G", "H", "I"])
+    }
+
+    func testLargeSplitsTheRowsIntoThePanelSections() {
+        let s = snapshot([row("iPad", 100), row("iPhone", 72), row("Mouse", 52, kind: .accessory), row("MacBook", 9, kind: .mac)])
+        let sections = s.sections(for: .large, at: t0)
+        XCTAssertEqual(sections.map(\.kind), [.device, .accessory, .mac])
+        XCTAssertEqual(sections.map { $0.items.map(\.name) }, [["iPad", "iPhone"], ["Mouse"], ["MacBook"]])
+    }
+
+    func testSectionsWithNothingToShowAreAbsent() {
+        let s = snapshot([row("Mouse", 52, kind: .accessory)])
+        XCTAssertEqual(s.sections(for: .large, at: t0).map(\.kind), [.accessory])
+        XCTAssertTrue(snapshot([]).sections(for: .large, at: t0).isEmpty)
     }
 
     func testFewerDevicesThanSlotsShowsOnlyThose() {
         let s = snapshot([row("A", 50), row("B", 20)])
-        XCTAssertEqual(s.items(for: .small, at: t0).map(\.name), ["B", "A"])
+        XCTAssertEqual(s.items(for: .small, at: t0).map(\.name), ["A", "B"])
         XCTAssertTrue(snapshot([]).items(for: .medium, at: t0).isEmpty)
-    }
-
-    func testTiesBreakByNameSoTheOrderNeverFlickers() {
-        let s = snapshot([row("Zeta", 30), row("Alfa", 30)])
-        XCTAssertEqual(s.items(for: .small, at: t0).map(\.name), ["Alfa", "Zeta"])
     }
 
     func testColourBandFollowsTheLevel() {
