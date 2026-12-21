@@ -10,6 +10,7 @@
 2. Run `scripts/release.sh`. It tests, builds, signs, notarizes and writes the files; it publishes nothing.
 3. Open the built app, go through the manual device checklist.
 4. Publish with the command the script prints. The owner approves every publication.
+5. Point the download buttons of the website to the new zip: two links in `site/index.html`. It goes online when merged to `main`.
 
 `scripts/release.sh --test` tries the pipeline from any branch. Its output goes to `build/release/test-<version>/` and must never be published: it skips the checks above.
 

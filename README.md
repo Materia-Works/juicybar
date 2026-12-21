@@ -4,7 +4,7 @@ The battery of all your Apple devices, in the Mac menu bar.
 
 ![JuicyBar: the panel with an iPhone, an iPad, AirPods, a keyboard, a mouse and a MacBook](docs/images/juicybar.png)
 
-**[Download the latest version](https://github.com/Vahn84/juicybar/releases/latest)** (macOS 14 or later). Unzip it, move JuicyBar to Applications and open it.
+**[Website](https://vahn84.github.io/juicybar/)** · **[Download the latest version](https://github.com/Vahn84/juicybar/releases/latest)** (macOS 14 or later). Unzip it, move JuicyBar to Applications and open it.
 
 - **iPhone and iPad over Wi-Fi**, with no app to install on them. Connect each one by cable once to authorize it.
 - **AirPods** with left, right and case, plus Magic Keyboard, Mouse, Trackpad and other Bluetooth accessories that report a battery.
