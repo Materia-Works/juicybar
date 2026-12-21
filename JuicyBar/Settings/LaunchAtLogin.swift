@@ -5,8 +5,15 @@ import ServiceManagement
 @MainActor
 final class LaunchAtLogin: ObservableObject {
     @Published private(set) var isEnabled: Bool
-    /// Set when macOS refused the change (e.g. unsigned build) or wants approval in System Settings.
-    @Published private(set) var needsAttention = false
+    /// Why it is off although the user wants it on; nil when there is nothing to say.
+    @Published private(set) var problem: Problem?
+
+    enum Problem {
+        /// The user turned JuicyBar off in System Settings: only they can turn it on again, there.
+        case needsApproval
+        /// macOS refused. Seen when Login Items still holds a JuicyBar with another signature: removing it there helps.
+        case refused
+    }
 
     private let service = SMAppService.mainApp
     private var observers: [NSObjectProtocol] = []
@@ -27,24 +34,25 @@ final class LaunchAtLogin: ObservableObject {
 
     func refresh() {
         isEnabled = service.status == .enabled
-        needsAttention = service.status == .requiresApproval
+        if service.status == .requiresApproval { problem = .needsApproval }
+        else if isEnabled || problem == .needsApproval { problem = nil }   // a refusal stays until it is solved
     }
 
     func set(_ on: Bool) {
         do {
             if on { try service.register() } else { try service.unregister() }
-            needsAttention = false
+            problem = nil
         } catch {
             NSLog("JuicyBar: launch at login \(on ? "register" : "unregister") failed: \(error)")
-            needsAttention = on
+            problem = on ? .refused : nil
         }
-        isEnabled = service.status == .enabled
-        if service.status == .requiresApproval { needsAttention = true }
+        refresh()
     }
 
     /// "On by default": registers once, on the very first launch; afterwards the user decides.
     func applyDefaultOnce(_ isFirstLaunch: Bool) {
-        if isFirstLaunch, service.status == .notRegistered { set(true) }
+        // An app macOS has never seen may read as `.notFound` rather than `.notRegistered`.
+        if isFirstLaunch, service.status == .notRegistered || service.status == .notFound { set(true) }
         refresh()
     }
 }

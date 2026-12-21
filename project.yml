@@ -7,8 +7,8 @@ options:
 settings:
   base:
     # One place for the version. Every release needs a higher CURRENT_PROJECT_VERSION: Sparkle compares that one.
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "5"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "6"
 packages:
   JuicyCore:
     path: JuicyCore
