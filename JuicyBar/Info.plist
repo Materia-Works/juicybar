@@ -37,5 +37,13 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Per leggere la batteria di iPhone e iPad sulla rete Wi-Fi locale.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Vahn84/juicybar/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>QqVrHKRZsNPnhU7DKg+vThx+g2k19Au2bJnmH99aLqU=</string>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

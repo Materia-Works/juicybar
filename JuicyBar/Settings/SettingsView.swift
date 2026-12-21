@@ -35,13 +35,14 @@ struct SettingsView: View {
     @ObservedObject var appearance: AppearanceSettings
     @ObservedObject var launchAtLogin: LaunchAtLogin
     let devices: SettingsDevices
+    let checkForUpdates: () -> Void
     @State private var selection: SettingsSection
     @Environment(\.colorScheme) private var scheme
 
     init(settings: AppSettings, appearance: AppearanceSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices,
-         section: SettingsSection = .general) {
+         checkForUpdates: @escaping () -> Void = {}, section: SettingsSection = .general) {
         self.settings = settings; self.appearance = appearance; self.launchAtLogin = launchAtLogin
-        self.devices = devices
+        self.devices = devices; self.checkForUpdates = checkForUpdates
         _selection = State(initialValue: section)
     }
 
@@ -88,7 +89,7 @@ struct SettingsView: View {
         case .notifications: NotificationsPane(settings: settings, theme: theme)
         case .appearance: AppearancePane(appearance: appearance, theme: theme)
         case .devices: DevicesPane(devices: devices, theme: theme)
-        case .about: AboutPane(devices: devices, theme: theme)
+        case .about: AboutPane(devices: devices, theme: theme, checkForUpdates: checkForUpdates)
         default: PlaceholderPane(section: selection, theme: theme)
         }
     }

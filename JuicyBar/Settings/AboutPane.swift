@@ -1,10 +1,11 @@
 import SwiftUI
 import JuicyCore
 
-/// Settings → Info: version, the update check (not built yet) and the local diagnostics view.
+/// Settings → Info: version, the update check and the local diagnostics view.
 struct AboutPane: View {
     let devices: SettingsDevices
     let theme: Theme
+    let checkForUpdates: () -> Void
 
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
     private var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
@@ -17,7 +18,7 @@ struct AboutPane: View {
             }
             SettingsGroup(title: "settings.about.group.updates", theme: theme) {
                 SettingsRow(title: "settings.about.updates.title", detail: "settings.about.updates.detail", theme: theme) {
-                    Button("settings.about.updates.button") {}.buttonStyle(.themed(theme, size: .small)).disabled(true)
+                    Button("settings.about.updates.button", action: checkForUpdates).buttonStyle(.themed(theme, size: .small))
                 }
             }
             SettingsGroup(title: "settings.about.group.diagnostics", theme: theme) {

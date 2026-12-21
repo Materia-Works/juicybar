@@ -27,7 +27,7 @@ Decisions settled in the design interview of 2026-12-18. Vocabulary: [GLOSSARY.m
 
 ## Distribution and sale (ADR 0002)
 
-- Developer ID signed + notarized from the first release; GitHub Releases + Sparkle updates. Developer ID certificate is present on the build Mac; a notarytool keychain profile still has to be created.
+- Developer ID signed + notarized from the first release; GitHub Releases + Sparkle updates. How to release: [RELEASING.md](RELEASING.md).
 - €2.99 one-time via Polar; Licenza checked online once at activation, then offline. 7-day full trial.
 - Source public on GitHub.
 - Before first sale: commercialista on Italian tax status.
