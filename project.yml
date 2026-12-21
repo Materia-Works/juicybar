@@ -43,9 +43,9 @@ targets:
         SUPublicEDKey: QqVrHKRZsNPnhU7DKg+vThx+g2k19Au2bJnmH99aLqU=
         SUEnableAutomaticChecks: true
         SUVerifyUpdateBeforeExtraction: true
-        # Polar: both values are public. Empty until the Polar account exists; scripts/release.sh refuses to go on without them.
-        JuicyPolarOrganization: ""
-        JuicyCheckoutURL: ""
+        # Polar: both values are public. scripts/release.sh refuses to go on without them.
+        JuicyPolarOrganization: "33f62b72-21a0-4612-95fb-9f886be2c729"
+        JuicyCheckoutURL: "https://buy.polar.sh/polar_cl_nLIzegpO75BEUPg834rQ8nD5ohVNc0iAYtDZ32juxrE"
     entitlements:
       path: JuicyBar/JuicyBar.entitlements
       properties:
