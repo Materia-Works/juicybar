@@ -28,9 +28,9 @@
 	<key>JuicyAppGroup</key>
 	<string>$(TeamIdentifierPrefix)com.vahn84.juicybar</string>
 	<key>JuicyCheckoutURL</key>
-	<string></string>
+	<string>https://buy.polar.sh/polar_cl_nLIzegpO75BEUPg834rQ8nD5ohVNc0iAYtDZ32juxrE</string>
 	<key>JuicyPolarOrganization</key>
-	<string></string>
+	<string>33f62b72-21a0-4612-95fb-9f886be2c729</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>

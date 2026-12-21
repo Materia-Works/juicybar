@@ -1,7 +1,7 @@
 import Foundation
 
 /// The two public Polar values, kept in the app's Info.plist (`project.yml`). Neither is a secret.
-/// Empty until the Polar account exists; `scripts/release.sh` refuses to build a release without them.
+/// `scripts/release.sh` refuses to build a release without them.
 public struct PolarConfig: Equatable, Sendable {
     public let organizationID: String?
     public let checkoutURL: URL?
