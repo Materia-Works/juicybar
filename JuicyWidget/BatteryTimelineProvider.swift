@@ -42,7 +42,7 @@ struct BatteryTimelineProvider: TimelineProvider {
         }
         return WidgetSnapshot(generatedAt: now, staleAfter: 420, rows: [
             row("iPhone", 18, "iphone", .device), row("iPad", 42, "ipad", .device, charging: true),
-            row("AirPods", 61, "airpods", .accessory), row("MacBook", 87, "laptopcomputer", .mac),
-            row("Magic Mouse", 93, "computermouse", .accessory)])
+            row("AirPods", 61, "airpods", .accessory), row("Magic Keyboard", 76, "keyboard", .accessory),
+            row("Magic Mouse", 93, "computermouse", .accessory), row("MacBook", 87, "laptopcomputer", .mac)])
     }()
 }

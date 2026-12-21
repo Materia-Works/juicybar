@@ -200,6 +200,7 @@ h1.big{font-family:var(--round);font-weight:800;font-size:28px;letter-spacing:-.
 .wmd .dev .tile{width:22px;height:22px;border-radius:7px} .wmd .dev .tile svg{width:13px;height:13px}
 .wmd .dev .name{font-size:12px} .wmd .dev .pct{font-size:12.5px;min-width:38px}
 .wmd .bar{margin-top:3px;height:5px}
+.wlg{height:auto} .wlg .eyebrow{padding:6px 4px 2px}
 
 /* expired */
 .expired{width:420px;padding:0 0 26px;text-align:center}
@@ -263,10 +264,10 @@ h1.big{font-family:var(--round);font-weight:800;font-size:28px;letter-spacing:-.
 <!-- 2 WIDGETS -->
 <section class="section">
   <h2>2 · Widget (scrivania e Centro Notifiche)</h2>
-  <p class="lead">Piccolo: i 4 dispositivi più scarichi ad anello. Medio: elenco dei 5 più scarichi. Seguono tema e colore di risalto dell'app.</p>
+  <p class="lead">Stesso ordine del pannello: dispositivi, accessori, questo Mac. Piccolo: i primi 4 ad anello. Medio: i primi 5 in elenco. Grande: l'elenco con i titoli delle sezioni. Seguono tema e colore di risalto dell'app.</p>
   <div class="row">
-    <div class="stage light" style="padding:26px;display:flex;gap:18px" id="w-light"></div>
-    <div class="stage dark" style="padding:26px;display:flex;gap:18px" id="w-dark"></div>
+    <div class="stage light" style="padding:26px;display:flex;flex-wrap:wrap;gap:18px" id="w-light"></div>
+    <div class="stage dark" style="padding:26px;display:flex;flex-wrap:wrap;gap:18px" id="w-dark"></div>
   </div>
 </section>
 
@@ -393,10 +394,13 @@ document.getElementById("pop-compact").innerHTML = popover({rings:true,compact:t
 
 /* widgets */
 function widgets(){
-  const all = DATA.flatMap(([,l])=>l).filter(d=>!d.pods && !d.stale).sort((a,b)=>a.p-b.p);
+  const flat = l => l.map(d=>d.pods ? {...d,p:Math.min(d.pods[0],d.pods[1])} : d);
+  const all = DATA.flatMap(([,l])=>flat(l));
   const sm = all.slice(0,4).map(d=>`<div class="cell"><div class="ringwrap"><div class="ring" style="--p:${d.p};--c:${col(d.p)}"></div><div class="lbl">${ic(d.i)}</div></div><div class="p">${d.p}%</div></div>`).join("");
-  const md = all.slice(0,5).map(d=>`<div class="dev"><div class="tile">${ic(d.i)}</div><div class="mid"><div class="name">${d.n}</div><div class="bar"><i style="width:${d.p}%;background:${col(d.p)}"></i></div></div><div class="pct">${d.p}%</div></div>`).join("");
-  return `<div class="glass wsm">${sm}</div><div class="glass wmd">${md}</div>`;
+  const line = d=>`<div class="dev"><div class="tile">${ic(d.i)}</div><div class="mid"><div class="name">${d.n}</div><div class="bar"><i style="width:${d.p}%;background:${col(d.p)}"></i></div></div><div class="pct">${d.p}%</div></div>`;
+  const md = all.slice(0,5).map(line).join("");
+  const lg = DATA.map(([g,l])=>`<div class="eyebrow">${g}</div>`+flat(l).map(line).join("")).join("");
+  return `<div class="glass wsm">${sm}</div><div class="glass wmd">${md}</div><div class="glass wmd wlg">${lg}</div>`;
 }
 document.getElementById("w-light").innerHTML = widgets();
 document.getElementById("w-dark").innerHTML = widgets();

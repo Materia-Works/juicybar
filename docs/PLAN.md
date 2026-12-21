@@ -14,7 +14,7 @@ Decisions settled in the design interview of 2026-12-18. Vocabulary: [GLOSSARY.m
 - **Hide devices:** per-device toggle in settings (e.g. someone else's AirPods).
 - **Onboarding a new Dispositivo:** user plugs it in once and taps "Autorizza"; the app turns on Wi-Fi access itself (no Finder step).
 - **Style:** Bifrost palette and structure (light/dark tokens, violet accent, mint/honey/coral status) + UsageBar glass (tinted vibrancy, radius 30 popover / 34 windows) and heavy rounded numerals. Status colours: green ≥ 40%, amber ≥ 15%, red below. Mockup: `docs/mockup/index.html` (+ `shots/`).
-- **Screens:** menu-bar panel, widgets (small 4 rings, medium 5 rows), Welcome (permissions), Add device wizard, Settings (Generale, Aspetto, Dispositivi, Notifiche, Licenza, Info), Trial expired. No history chart in v1, but readings are stored so it can come later.
+- **Screens:** menu-bar panel, widgets (small 4 rings, medium 5 rows, large with section titles; all in panel order), Welcome (permissions), Add device wizard, Settings (Generale, Aspetto, Dispositivi, Notifiche, Licenza, Info), Trial expired. No history chart in v1, but readings are stored so it can come later.
 - **Customisation:** theme light/dark/auto, accent colour, indicators bars/rings, density normal/compact, app icon palette (6). Status colours are not customisable.
 - **Languages:** Italian + English.
 - **Minimum OS:** macOS 14 Sonoma.

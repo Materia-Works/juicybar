@@ -21,6 +21,8 @@ targets:
       path: JuicyBar/Info.plist
       properties:
         CFBundleDisplayName: JuicyBar
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         NSBluetoothAlwaysUsageDescription: JuicyBar reads the name of your Bluetooth accessories to show their battery level.
         CFBundleDevelopmentRegion: it
@@ -37,9 +39,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar
         PRODUCT_NAME: JuicyBar
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "4"
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: 564GNZ95ST
         ENABLE_HARDENED_RUNTIME: NO
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO
@@ -50,6 +53,8 @@ targets:
     platform: macOS
     sources:
       - path: JuicyWidget
+      - path: JuicyBar
+        includes: [Theme.swift]   # the app's own colours, so the widgets match the panel
     dependencies:
       - package: JuicyCore
       - sdk: SwiftUI.framework
@@ -58,6 +63,8 @@ targets:
       path: JuicyWidget/Info.plist
       properties:
         CFBundleDisplayName: JuicyBar
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: it
         CFBundleLocalizations: [it, en]
         JuicyAppGroup: $(TeamIdentifierPrefix)com.vahn84.juicybar
@@ -73,9 +80,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.vahn84.juicybar.widget
         PRODUCT_NAME: JuicyWidget
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "4"
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: 564GNZ95ST
         ENABLE_HARDENED_RUNTIME: NO
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: NO

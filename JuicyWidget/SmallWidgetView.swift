@@ -2,13 +2,13 @@ import SwiftUI
 import WidgetKit
 import JuicyCore
 
-/// Small widget: the four lowest devices as rings.
+/// Small widget: the first four devices of the panel, as rings.
 struct SmallWidgetView: View {
     let entry: BatteryEntry
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let style = WidgetStyle(dark: scheme == .dark)
+        let style = WidgetStyle(scheme)
         let items = entry.snapshot.items(for: .small, at: entry.date)
         Group {
             if items.isEmpty {
@@ -19,7 +19,7 @@ struct SmallWidgetView: View {
                 }
             }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .containerBackground(for: .widget) { style.background }
     }
 }
 
