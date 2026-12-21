@@ -11,11 +11,15 @@ final class SettingsWindowController {
     private let launchAtLogin: LaunchAtLogin
     private let devices: SettingsDevices
     private let appearance: AppearanceSettings
+    private let license: LicenseModel
+    private let buy: (() -> Void)?
     private let checkForUpdates: () -> Void
     private var appearanceSub: AnyCancellable?
 
     init(settings: AppSettings, appearance: AppearanceSettings, launchAtLogin: LaunchAtLogin, devices: SettingsDevices,
-         checkForUpdates: @escaping () -> Void) {
+         license: LicenseModel, buy: (() -> Void)?, checkForUpdates: @escaping () -> Void) {
+        self.license = license
+        self.buy = buy
         self.checkForUpdates = checkForUpdates
         self.devices = devices
         self.settings = settings
@@ -26,13 +30,15 @@ final class SettingsWindowController {
     func show() {
         if window == nil { window = makeWindow() }
         launchAtLogin.refresh()
+        license.refresh()
+        license.clearError()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
 
     private func makeWindow() -> NSWindow {
         let root = SettingsView(settings: settings, appearance: appearance, launchAtLogin: launchAtLogin, devices: devices,
-                                checkForUpdates: checkForUpdates)
+                                license: license, buy: buy, checkForUpdates: checkForUpdates)
             .background(GlassBackground(cornerRadius: 0))
             .environmentObject(appearance)   // after .background, so GlassBackground sees it too
             .ignoresSafeArea()

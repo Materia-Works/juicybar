@@ -78,21 +78,23 @@ enum Scenes {
     }
 
     private static func panel(_ name: String, state: PanelState, accent: AccentPalette = .iris, rings: Bool = false,
-                              compact: Bool = false) -> SnapshotScene {
+                              compact: Bool = false, trialDaysLeft: Int? = nil) -> SnapshotScene {
         SnapshotScene(name: name) { dark in
             let model = PanelViewModel()
             model.state = state
+            model.trialDaysLeft = trialDaysLeft
             return Chrome.panel(appearance(dark: dark, accent: accent, rings: rings, compact: compact), model: model, dark: dark)
         }
     }
 
-    private static func settings(_ section: SettingsSection, name: String? = nil,
+    private static func settings(_ section: SettingsSection, name: String? = nil, license: LicenseState = .trial(daysLeft: 5),
                                  known: [KnownDevice] = Samples.known) -> SnapshotScene {
         SnapshotScene(name: name ?? "settings-\(section.rawValue)") { dark in
             let a = appearance(dark: dark)
             let view = SettingsView(settings: AppSettings(store: MemoryStore()), appearance: a, launchAtLogin: LaunchAtLogin(),
                                     devices: SettingsDevices(preferences: DevicePreferences(store: nil), known: { known },
-                                                             addDevice: {}), section: section)
+                                                             addDevice: {}),
+                                    license: LicenseModel(preview: license), buy: {}, section: section)
             return Chrome.window(a, dark: dark, size: CGSize(width: 780, height: 520)) { view }
         }
     }
@@ -101,6 +103,15 @@ enum Scenes {
         SnapshotScene(name: name) { dark in
             let permissions = PermissionStatus(preview: b, localNetwork: n, notifications: c)
             return Chrome.window(appearance(dark: dark), dark: dark) { WelcomeView(permissions: permissions, onContinue: {}) }
+        }
+    }
+
+    private static func trialEnded(_ name: String, _ activation: LicenseModel.Activation = .idle) -> SnapshotScene {
+        SnapshotScene(name: name) { dark in
+            let license = LicenseModel(preview: .expired, activation: activation)
+            return Chrome.window(appearance(dark: dark), dark: dark) {
+                TrialEndedView(license: license, buy: {}, openSettings: {}, quit: {})
+            }
         }
     }
 
@@ -117,6 +128,11 @@ enum Scenes {
         panel("panel-compact", state: Samples.panel(), accent: .citrus, rings: true, compact: true),
         panel("panel-low", state: Samples.panel(low: true)),
         panel("panel-empty", state: .empty),
+        panel("panel-trial", state: Samples.panel(), trialDaysLeft: 5),
+        panel("panel-trial-last-day", state: Samples.panel(), trialDaysLeft: 1),
+        trialEnded("trial-ended"),
+        trialEnded("trial-ended-not-valid", .notValid),
+        trialEnded("trial-ended-unreachable", .unreachable),
         welcome("welcome", .granted, .notDetermined, .notDetermined),
         welcome("welcome-denied", .granted, .requested, .denied),
         welcome("welcome-network-denied", .granted, .denied, .granted),
@@ -135,6 +151,9 @@ enum Scenes {
         wizard("wizard-fail-service", .failed(.serviceUnavailable, nil)),
         wizard("wizard-berry", .waitingForAuthorization(Samples.phone, needsUnlock: false), accent: .berry),
     ] + SettingsSection.allCases.map { settings($0) } + [
+        settings(.license, name: "settings-license-expired", license: .expired),
+        settings(.license, name: "settings-license-active", license: .licensed),
+        settings(.license, name: "settings-license-unavailable", license: .unavailable),
         settings(.about, name: "settings-about-unread",
                  known: [Samples.known[0], Samples.known[3], Samples.known[2]]),
     ]

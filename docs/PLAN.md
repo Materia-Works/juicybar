@@ -29,8 +29,8 @@ Decisions settled in the design interview of 2026-12-18. Vocabulary: [GLOSSARY.m
 
 - Developer ID signed + notarized from the first release; GitHub Releases + Sparkle updates. How to release: [RELEASING.md](RELEASING.md).
 - €2.99 one-time via Polar; Licenza checked online once at activation, then offline. 7-day full trial.
-- Source public on GitHub.
-- Before first sale: commercialista on Italian tax status.
+- Source public on GitHub under GPL-3.0.
+- How the Prova and the Licenza behave: [LICENSING.md](LICENSING.md).
 
 ## Open
 

@@ -1,9 +1,11 @@
 import AppKit
 
-/// The app menu macOS shows while JuicyBar has a Dock icon and is frontmost, and the Dock switch itself.
+/// The menus macOS shows while JuicyBar has a Dock icon and is frontmost, and the Dock switch itself. Their
+/// shortcuts work without the Dock icon too.
 @MainActor
 enum AppMenu {
-    /// About, Settings… (⌘,) and Quit (⌘Q). `settings` is sent to `target`.
+    /// About, Settings… (⌘,) and Quit (⌘Q), then Edit: without it ⌘V does nothing in the app's text fields.
+    /// `settings` is sent to `target`.
     static func make(target: AnyObject, settings: Selector) -> NSMenu {
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: String(localized: "menu.about"),
@@ -18,6 +20,13 @@ enum AppMenu {
         let root = NSMenu()
         let appItem = root.addItem(withTitle: "JuicyBar", action: nil, keyEquivalent: "")
         appItem.submenu = appMenu
+
+        let edit = NSMenu(title: String(localized: "menu.edit"))
+        edit.addItem(withTitle: String(localized: "menu.cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: String(localized: "menu.copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: String(localized: "menu.paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: String(localized: "menu.selectAll"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        root.addItem(withTitle: edit.title, action: nil, keyEquivalent: "").submenu = edit
         return root
     }
 

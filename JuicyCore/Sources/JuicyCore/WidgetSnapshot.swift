@@ -5,7 +5,7 @@ import Foundation
 /// no ids, no pair records, no history. Staleness is not baked in: the widget works it out from `takenAt`
 /// and `staleAfter` at the moment it draws, so a row keeps ageing even if the app is not running.
 public struct WidgetSnapshot: Codable, Equatable, Sendable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
 
     public enum Kind: String, Codable, Sendable { case device, accessory, mac }
 
@@ -31,9 +31,13 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var staleAfter: TimeInterval
     /// Visible rows in panel order (devices, accessories, this Mac).
     public var rows: [Row]
+    /// The Prova is over and there is no Licenza: the widgets say so, and `rows` is empty.
+    public var trialEnded: Bool
 
-    public init(generatedAt: Date, staleAfter: TimeInterval, rows: [Row], version: Int = WidgetSnapshot.currentVersion) {
+    public init(generatedAt: Date, staleAfter: TimeInterval, rows: [Row], trialEnded: Bool = false,
+                version: Int = WidgetSnapshot.currentVersion) {
         self.version = version; self.generatedAt = generatedAt; self.staleAfter = staleAfter; self.rows = rows
+        self.trialEnded = trialEnded
     }
 
     public static let empty = WidgetSnapshot(generatedAt: .distantPast, staleAfter: 0, rows: [])
@@ -52,7 +56,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     /// Whether two snapshots show the same thing (ignores when they were generated).
     func sameContent(as other: WidgetSnapshot) -> Bool {
-        rows == other.rows && staleAfter == other.staleAfter && version == other.version
+        rows == other.rows && trialEnded == other.trialEnded && staleAfter == other.staleAfter && version == other.version
     }
 }
 

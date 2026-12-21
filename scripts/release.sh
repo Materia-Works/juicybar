@@ -13,6 +13,13 @@ version=$(sed -n 's/^    MARKETING_VERSION: "\(.*\)"$/\1/p' project.yml)
 build=$(sed -n 's/^    CURRENT_PROJECT_VERSION: "\(.*\)"$/\1/p' project.yml)
 [[ -n "$version" && -n "$build" ]] || { echo "no version in project.yml"; exit 1; }
 test_run=false; [[ "${1:-}" == "--test" ]] && test_run=true
+# Without these nobody could buy or unlock the app. Polar answers "not valid" to every key if the id is wrong.
+polar_ok() {
+  grep -qE '^ *JuicyPolarOrganization: "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"$' project.yml ||
+    { echo "JuicyPolarOrganization in project.yml is not an organization id (a UUID)"; return 1; }
+  grep -qE '^ *JuicyCheckoutURL: "https://[^"]+"$' project.yml || { echo "JuicyCheckoutURL in project.yml is not an https address"; return 1; }
+}
+polar_ok || $test_run || exit 1
 commit=$(git rev-parse HEAD)   # read once: the tag must name what was built, whatever happens meanwhile
 if ! $test_run; then
   [[ "$(git branch --show-current)" == main ]] || { echo "not on main"; exit 1; }

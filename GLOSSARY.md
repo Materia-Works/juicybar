@@ -29,5 +29,9 @@ The single battery percentage below which the app sends a low-battery notificati
 _Avoid_: limite, alert level
 
 **Licenza** (License):
-The key a buyer receives after paying, entered once in JuicyBar to unlock it on that Mac.
+The key a buyer receives after paying. Entered once on a Mac, it unlocks JuicyBar there for good; the same one works on all the buyer's Macs.
 _Avoid_: seriale, codice, attivazione
+
+**Prova** (Trial):
+The 7 days from the first launch on a Mac during which JuicyBar works in full without a Licenza. A Mac has one Prova: reinstalling does not start another.
+_Avoid_: demo, periodo gratuito, versione gratuita

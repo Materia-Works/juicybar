@@ -12,7 +12,7 @@ struct SmallWidgetView: View {
         let items = entry.snapshot.items(for: .small, at: entry.date)
         Group {
             if items.isEmpty {
-                EmptyWidgetView(style: style)
+                EmptyWidgetView(snapshot: entry.snapshot, style: style)
             } else {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(items) { RingCell(item: $0, style: style) }

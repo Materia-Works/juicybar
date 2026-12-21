@@ -4,6 +4,8 @@ import JuicyCore
 @MainActor
 final class PanelViewModel: ObservableObject {
     @Published var state: PanelState = .empty
+    /// Days left of the Prova, shown in the footer; nil when there is no Prova to show.
+    @Published var trialDaysLeft: Int?
     var onRefresh: () -> Void = {}
     var onSettings: () -> Void = {}
     var onAddDevice: () -> Void = {}
@@ -20,10 +22,12 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("JuicyBar")
-                .font(.system(size: 16, weight: .heavy, design: .rounded))
-                .foregroundStyle(theme.text)
-                .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 8)
+            HStack {
+                Text("JuicyBar").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(theme.text)
+                Spacer()
+                IconButton(symbol: "arrow.clockwise", label: "footer.refresh", theme: theme, action: model.onRefresh)
+            }
+            .padding(.leading, 8).padding(.trailing, 6).padding(.bottom, 4)
 
             if model.state.groups.isEmpty {
                 Text("panel.empty")
@@ -57,9 +61,14 @@ struct PanelView: View {
                         Text("footer.neverUpdated")
                     }
                 }
-                .font(.system(size: 11.5)).foregroundStyle(theme.text2)
+                .font(.system(size: 11.5)).foregroundStyle(theme.text2).lineLimit(1)
+                if let days = model.trialDaysLeft {
+                    Text("trial.chip \(days)")
+                        .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(theme.text2).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 7).frame(height: 18)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme.fill))
+                }
                 Spacer()
-                IconButton(symbol: "arrow.clockwise", label: "footer.refresh", theme: theme, action: model.onRefresh)
                 IconButton(symbol: "plus", label: "footer.addDevice", theme: theme, action: model.onAddDevice)
                 IconButton(symbol: "gearshape", label: "footer.settings", theme: theme, action: model.onSettings)
                 IconButton(symbol: "power", label: "footer.quit", theme: theme, action: model.onQuit)

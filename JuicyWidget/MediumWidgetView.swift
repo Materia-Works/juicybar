@@ -12,7 +12,7 @@ struct MediumWidgetView: View {
         let items = entry.snapshot.items(for: .medium, at: entry.date)
         Group {
             if items.isEmpty {
-                EmptyWidgetView(style: style)
+                EmptyWidgetView(snapshot: entry.snapshot, style: style)
             } else {
                 VStack(spacing: 5) {
                     ForEach(items) { BarRow(item: $0, style: style) }
