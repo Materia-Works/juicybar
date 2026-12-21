@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- **A website.** One page, in English, at vahn84.github.io/juicybar: what JuicyBar reads, its colours, price and privacy, with the real panel in a mock menu bar that shows what a low battery looks like. Plain files in `site/`, no cookies, trackers or outside fonts; a GitHub workflow publishes them when they change on `main`. _tests: checked in a browser, light and dark, desktop and phone_
+- **JuicyBar lives under Materia Works on GitHub.** The project moved from Vahn84 to Materia-Works, with its issues and downloads. The app now looks for updates at the new address; 1.0.0 keeps finding them because GitHub forwards the old one, as long as nobody creates another `Vahn84/juicybar`. _tests: green_
+- **A website.** One page, in English, at materia-works.github.io/juicybar: what JuicyBar reads, its colours, price and privacy, with the real panel in a mock menu bar that shows what a low battery looks like. Plain files in `site/`, no cookies, trackers or outside fonts; a GitHub workflow publishes them when they change on `main`. _tests: checked in a browser, light and dark, desktop and phone_
 - **Made by Materia Works.** The Settings sidebar shows the logo of Materia Works, the name behind JuicyBar and the seller on Polar, above the version, with a light and a dark drawing. The README carries it too. _tests: green_
 
 ## 1.0.0 (2026-12-21)

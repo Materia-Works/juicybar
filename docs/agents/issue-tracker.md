@@ -4,13 +4,13 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 ## Account
 
-This Mac has two GitHub accounts; the active one is NOT the repo owner. Run every `gh` command for this repo as Vahn84 without switching the global account:
+This Mac has two GitHub accounts; the active one is NOT the one for this repo. The repo belongs to the Materia-Works organization, and Vahn84 is its admin. Run every `gh` command for this repo as Vahn84 without switching the global account:
 
 ```
 GH_TOKEN=$(gh auth token --user Vahn84) gh issue create ...
 ```
 
-Git pushes go over SSH (`git@github.com:Vahn84/juicybar.git`) and need nothing extra.
+Git pushes go over SSH (`git@github.com:Materia-Works/juicybar.git`) and need nothing extra.
 
 ## Conventions
 
