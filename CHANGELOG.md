@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Opening the panel reads again.** The panel showed the last 5-minute sweep, so AirPods connected in the meantime could stay invisible for up to 5 minutes. It now starts a new sweep each time it opens, at most once every 15 seconds. _tests: green_
 - **Fix: someone on the same Wi-Fi could still fake a reading.** The certificate check from #25 ran only if the other side asked for an encrypted session, so an impostor that did not ask was believed: a false level and a false low-battery alert, with no access to the phone or the Mac. A device that does not ask for encryption is now never read. Two real iPhones still read normally. Also replaces two real Bluetooth addresses in the tests with made-up ones. _review: code-reviewer-max, 1 non-blocking finding, approved; tests: green_
 - **JuicyBar lives under Materia Works on GitHub.** The project moved from Vahn84 to Materia-Works, with its issues and downloads. The app now looks for updates at the new address; 1.0.0 keeps finding them because GitHub forwards the old one, as long as nobody creates another `Vahn84/juicybar`. _tests: green_
 - **A website.** One page, in English, at materia-works.github.io/juicybar: what JuicyBar reads, its colours, price and privacy, with the real panel in a mock menu bar that shows what a low battery looks like. Plain files in `site/`, no cookies, trackers or outside fonts; a GitHub workflow publishes them when they change on `main`. _tests: checked in a browser, light and dark, desktop and phone_

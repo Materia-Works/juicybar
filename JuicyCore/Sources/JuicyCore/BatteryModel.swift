@@ -9,6 +9,7 @@ public final class BatteryModel: @unchecked Sendable {
     private var latest: [String: Reading] = [:]
     private var origin: [String: Int] = [:]   // sourceID -> index of the source that reported it
     private var lastUpdated: Date?
+    private var sweepStartedAt: Date?
 
     private let store: ReadingStore
     private let preferences: DevicePreferences
@@ -57,6 +58,7 @@ public final class BatteryModel: @unchecked Sendable {
     ///   re-emitted yet in this sweep is never evicted, and one source never evicts another's rows.
     public func refresh(onUpdate: @escaping @Sendable () async -> Void = {}) async {
         let now = clock.now
+        lock.withLock { sweepStartedAt = now }
         await withTaskGroup(of: Void.self) { group in
             for (index, source) in sources.enumerated() {
                 group.addTask { [self] in
@@ -70,6 +72,14 @@ public final class BatteryModel: @unchecked Sendable {
                 }
             }
         }
+    }
+
+    /// For the panel opening: what was connected since the last sweep must show at once, but opening and
+    /// closing repeatedly must not pile up sweeps, so nothing happens within `interval` of the last start.
+    public func refreshOnOpen(interval: TimeInterval = 15, onUpdate: @escaping @Sendable () async -> Void = {}) async {
+        let now = clock.now
+        let recent = lock.withLock { sweepStartedAt.map { (0..<interval).contains(now.timeIntervalSince($0)) } ?? false }
+        if !recent { await refresh(onUpdate: onUpdate) }
     }
 
     /// Reads only these devices (`device.<UDID>` ids), by the sources that support it. Used for the
