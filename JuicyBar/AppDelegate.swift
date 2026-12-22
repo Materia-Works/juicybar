@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         addDevice.startWatching()
         panel = PanelController(viewModel: viewModel, appearance: appearance)
+        panel.onShow = { [weak self] in self?.refresh(onOpen: true) }
         launchAtLogin.applyDefaultOnce(settings.consumeFirstLaunch())
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -209,12 +210,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func refresh() {
+    private func refresh(onOpen: Bool = false) {
         license.refresh()
         guard license.state.isUnlocked else { return }
         Task { [battery, weak self] in
             // Publish as each source finishes: the Mac's own row must not wait for the Wi-Fi sweep.
-            await battery.refresh { @MainActor [weak self] in self?.publish() }
+            let publish: @Sendable () async -> Void = { @MainActor [weak self] in self?.publish() }
+            if onOpen { await battery.refreshOnOpen(onUpdate: publish) } else { await battery.refresh(onUpdate: publish) }
         }
     }
 

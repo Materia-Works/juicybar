@@ -50,6 +50,8 @@ final class PanelController {
     private let hosting: NSHostingView<AnyView>
     private var clickMonitor: Any?
     private var closedAt = Date.distantPast
+    /// Called each time the panel appears.
+    var onShow: () -> Void = {}
 
     private var appearanceSub: AnyCancellable?
     private var contentSub: AnyCancellable?
@@ -120,6 +122,7 @@ final class PanelController {
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
         }
+        onShow()
     }
 
     /// Sizes the panel to its content, hanging from `anchor`, kept inside the screen horizontally.

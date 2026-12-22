@@ -484,4 +484,32 @@ extension BatteryModelTests {
         XCTAssertEqual(model.knownDevices.first?.lastContact, t0.addingTimeInterval(-60))
         XCTAssertEqual(model.panelState, .empty, "an accessory is not restored into the panel")
     }
+
+    func testOpeningThePanelShowsAnAccessoryConnectedSinceTheLastSweep() async {
+        let clock = MutableClock(t0)
+        let source = FakeSource([("mac", .mac, "Mac", 80, false)])
+        let model = BatteryModel(sources: [source], clock: clock)
+        await model.refresh()
+        source.items.append(("airpods.X", .accessory, "AirPods", 100, false))
+
+        clock.now = t0.addingTimeInterval(60)
+        await model.refreshOnOpen()
+        XCTAssertEqual(model.panelState.groups.map(\.kind), [.accessories, .thisMac])
+    }
+
+    func testOpeningThePanelAgainRightAwayDoesNotReadAgain() async {
+        let clock = MutableClock(t0)
+        let source = FakeSource([("mac", .mac, "Mac", 80, false)])
+        let model = BatteryModel(sources: [source], clock: clock)
+        await model.refreshOnOpen()
+        source.items[0].level = 70
+
+        clock.now = t0.addingTimeInterval(14)
+        await model.refreshOnOpen()
+        XCTAssertEqual(model.panelState.groups[0].rows[0].level, 80)
+
+        clock.now = t0.addingTimeInterval(15)
+        await model.refreshOnOpen()
+        XCTAssertEqual(model.panelState.groups[0].rows[0].level, 70)
+    }
 }

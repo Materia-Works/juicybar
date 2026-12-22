@@ -91,10 +91,14 @@ final class LockdownClientTests: XCTestCase {
             $0 == "StopSession:" ? "StopSession" : $0 })
     }
 
-    func testNoTLSWhenDeviceDoesNotAskForIt() async throws {
-        let channel = device(ssl: false)
-        _ = try await read(channel)
-        XCTAssertFalse(channel.events.contains("TLS"))
+    func testADeviceThatSkipsTLSIsNeverRead() async {
+        let noTLS = device(ssl: false)
+        await assertThrows(.tlsFailed) { try await self.read(noTLS) }
+        XCTAssertFalse(noTLS.events.contains("GetValue:com.apple.mobile.battery"))
+
+        let silentAboutIt = device()
+        silentAboutIt.script["StartSession"] = ok("StartSession", ["SessionID": "S-1"])
+        await assertThrows(.tlsFailed) { try await self.read(silentAboutIt) }
     }
 
     func testUnpairedReplyIsReportedAsNotPaired() async {
