@@ -21,10 +21,10 @@ final class WidgetSnapshotTests: XCTestCase {
     func testSnapshotMirrorsThePanelHiddenRowsAndCustomNamesIncluded() async {
         let prefs = DevicePreferences()
         prefs.setHidden(true, for: "dev.secret")
-        prefs.setName("Lavoro", for: "dev.work", original: "iPhone di Fabio")
+        prefs.setName("Lavoro", for: "dev.work", original: "iPhone di Anna")
         let source = FakeSource([
             reading("dev.secret", .device, "AirPods di Anna", 5, at: t0),
-            reading("dev.work", .device, "iPhone di Fabio", 40, at: t0, symbol: "iphone"),
+            reading("dev.work", .device, "iPhone di Anna", 40, at: t0, symbol: "iphone"),
             reading("mac", .mac, "MacBook", 80, at: t0),
         ])
         let model = BatteryModel(sources: [source], clock: FixedClock(now: t0), preferences: prefs)

@@ -50,7 +50,10 @@ enum LockdownReader {
         } catch LockdownError.refused(let why) where why == "InvalidHostID" || why == "InvalidConnection" {
             throw LockdownError.notPaired
         }
-        if session["EnableSessionSSL"] as? Bool == true { try await channel.startTLS(using: record) }
+        // The TLS handshake is what proves this is the phone in the pair record. Every real device asks for it;
+        // one that does not could be anybody on the network, so its answers are never used.
+        guard session["EnableSessionSSL"] as? Bool == true else { throw LockdownError.tlsFailed }
+        try await channel.startTLS(using: record)
 
         let battery = try await ask(channel, "GetValue", ["Domain": batteryDomain])["Value"] as? [String: Any]
         guard let battery, let level = (battery["BatteryCurrentCapacity"] as? NSNumber)?.intValue,

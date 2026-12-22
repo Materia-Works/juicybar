@@ -26,7 +26,7 @@ public enum AccessoryReadings {
         return result
     }
 
-    /// "AC:97:38:6C:89:E5" or "ac-97-38-6c-89-e5" -> "ac-97-38-6c-89-e5".
+    /// "02:00:5E:00:00:A1" or "02-00-5e-00-00-a1" -> "02-00-5e-00-00-a1".
     public static func normalisedAddress(_ raw: String?) -> String? {
         guard let raw else { return nil }
         let parts = raw.lowercased().split(whereSeparator: { $0 == ":" || $0 == "-" })
